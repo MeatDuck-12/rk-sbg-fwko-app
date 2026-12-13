@@ -6,8 +6,16 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.2.0';
+  const APP_VERSION = '0.3.0';
   const VERSIONEN = [
+    { v: '0.3.0', datum: '2026-12-13', punkte: [
+      'Neues App-Symbol wie bei Volo- und Doks-App: rotes Feld, weißes Kreuz, „FWKO“ rechts unten.',
+      'Sichtbares Antippen: Knöpfe, Zeilen und die PIN-Tasten werden beim Antippen kurz dunkler.',
+      'Nach dem Eintragen bleibt die Seite an derselben Stelle – kein Sprung mehr nach oben.',
+      '„Meine Leute“ ist kompakter: eine Zeile pro Person, der Stand steht rechts als kurzes Kennzeichen.',
+      'Fehlt noch etwas, gibt es auf der Personenkarte „Per WhatsApp erinnern“: WhatsApp öffnet sich mit fertigem Text, was noch fehlt. Fehlt nach 7 Tagen noch etwas, erinnert dich die App.',
+      'WhatsApp-Community erst, wenn alle Unterlagen da sind und alles an den Bezirk weitergeleitet ist – auch in der Volo-App.',
+      'Testpersonen lassen sich mit einem Tipp löschen – hier, in der Volo-App und samt Foto (6 Sekunden „Rückgängig“).'] },
     { v: '0.2.0', datum: '2026-12-12', punkte: [
       'Neu ausgerichtet: eine Liste „Meine Leute“, eine Personenkarte mit 5 Schritten – Formulare, Unterlagen, Schnupperdienste, An den Bezirk, WhatsApp-Community.',
       'Personen aus dem Erstgespräch am Tablet kommen von selbst – mit Profilfoto. Fehlt das Foto, machst du es mit der Handy-Kamera.',
@@ -26,12 +34,12 @@
   const GRUENDE = ['Kein Interesse', 'Zeitmangel', 'Umzug', 'Sonstiges'];
   const GRUENDE_HAND = ['Tablet war nicht verfügbar', 'Erstgespräch außerhalb der Ortsstelle', 'Nachtrag: vor Start der App aufgenommen', 'Sonstiges'];
   const STATUS = { aufnahme: 'In Aufnahme', weiter: 'Weitergeleitet', uebergeben: 'Übergeben', beendet: 'Beendet' };
-  const DATUM_FELDER = ['Erstgespraech_am', 'Manuell_am', 'Weitergeleitet_am', 'Community_am', 'Ende_am', 'Erledigt_am', 'Datum', 'Foto_am'];
+  const DATUM_FELDER = ['Erstgespraech_am', 'Manuell_am', 'Weitergeleitet_am', 'Community_am', 'Ende_am', 'Erledigt_am', 'Datum', 'Foto_am', 'Erinnert_am'];
   const $app = document.getElementById('app');
   const S = {
     server: null, daten: null, idx: null, queue: [], fehlerOps: [], auth: null, online: navigator.onLine,
     syncing: false, letzterSync: null, syncFehler: '', entsperrt: false, modal: null, toastText: '',
-    pinEingabe: '', pinErst: '', pinFehler: 0, einladung: '', filter: 'offen', form: null, fotos: {}, gross: {},
+    pinEingabe: '', pinErst: '', pinFehler: 0, einladung: '', filter: 'offen', form: null, fotos: {}, gross: {}, testWeg: {},
   };
   const TOAST_HINWEIS = /^(Es gibt schon|Telefonnummer|Bei „Anderes|Den Namen|Nicht möglich|Keine |Kein |Bitte |Falsche|Die PINs|Höchstens|Dafür braucht|Für |Deine Rolle|Dieses Gerät|Dieses Handy|Speicher|Das Foto|Zu viele|Mindestens|Ungültig|Das darf)/;
 
@@ -148,6 +156,7 @@
     plus: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     wa: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1D6B34" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9.5 9.5c.3 1.8 2.2 3.8 4 4.2l1-1 1.8.8"/></svg>',
     tel: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1F4E8C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+    schloss: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
     stift: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   };
 
@@ -449,7 +458,7 @@
   function name(f) { return (f.Vorname || '') + ' ' + (f.Nachname || ''); }
   function einstellung(k, std) { const e = D().Einstellungen.find((x) => x.Schluessel === k); return e && e.Wert !== '' ? String(e.Wert) : std; }
   function testmodus() { return istAdmin() && lade(LS.test, false) === true; }
-  function sichtbar(f) { return f.Test !== 'ja' || testmodus(); }
+  function sichtbar(f) { return (f.Test !== 'ja' || testmodus()) && !S.testWeg[f.ID]; }
   function json(v) { try { const o = JSON.parse(String(v || '')); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
   function langTag(s) { return s ? wochentag(s) + ' ' + kurz(s) : ''; }
   // Welche Unterlagen gehören zu dieser Person? Von Hand angelegt: auch die 4 Formulare; Foto nur ohne Tablet-Foto.
@@ -464,11 +473,11 @@
   function fotoDoku(f) { return pflicht(f).find((d) => d.Nur_ohne_Tablet_Foto === 'ja'); }
   function statusInfo(f) {
     const fe = fehlt(f), n = pflicht(f).length;
-    if (f.Status === STATUS.beendet) return { t: 'Kein Interesse mehr', cls: 'st-grau', grp: 'fertig', ord: 9 };
-    if (f.Status === STATUS.uebergeben || f.Community_am) return { t: 'Abgeschlossen', cls: 'st-grau', grp: 'fertig', ord: 8 };
-    if (f.Weitergeleitet_am) return { t: 'Weitergeleitet · Community offen', cls: 'st-blau', grp: 'offen', ord: 2 };
-    if (!fe.length) return { t: 'Alles da · weiterleiten', cls: 'st-gruen', grp: 'offen', ord: 0 };
-    return { t: 'Unterlagen ' + (n - fe.length) + ' von ' + n, cls: 'st-gelb', grp: 'offen', ord: 1 };
+    if (f.Status === STATUS.beendet) return { t: 'Kein Interesse mehr', k: 'Beendet', cls: 'st-grau', grp: 'fertig', ord: 9 };
+    if (f.Status === STATUS.uebergeben || f.Community_am) return { t: 'Abgeschlossen', k: 'Fertig', cls: 'st-grau', grp: 'fertig', ord: 8 };
+    if (f.Weitergeleitet_am) return { t: 'Weitergeleitet · Community offen', k: 'Community', cls: 'st-blau', grp: 'offen', ord: 2 };
+    if (!fe.length) return { t: 'Alles da · weiterleiten', k: 'Alles da', cls: 'st-gruen', grp: 'offen', ord: 0 };
+    return { t: 'Unterlagen ' + (n - fe.length) + ' von ' + n, k: (n - fe.length) + ' von ' + n, cls: 'st-gelb', grp: 'offen', ord: 1 };
   }
   function tageSeit(s) { const t = tageBis(s); return t === null ? 0 : -t; }
   function tageText(n) { return n === 1 ? '1 Tag' : n + ' Tagen'; }
@@ -480,7 +489,7 @@
     else if (f.Status === STATUS.uebergeben || f.Community_am) info = 'Übergeben am ' + kurz(f.Community_am);
     else if (f.Weitergeleitet_am) info = 'Weitergeleitet am ' + kurz(f.Weitergeleitet_am);
     else if (!fe.length) { const s = alleDaSeit(f); info = 'Alles da seit ' + kurz(s) + ' (' + tageText(tageSeit(s)) + ')'; }
-    else info = 'Fehlt: ' + fe.map((d) => d.Name).join(', ') + ' · Erstgespräch vor ' + tageText(tageSeit(f.Erstgespraech_am));
+    else info = 'Fehlt: ' + fe.map((d) => d.Name).join(', ') + (f.Erinnert_am ? ' · erinnert am ' + kurz(f.Erinnert_am) : ' · Erstgespräch vor ' + tageText(tageSeit(f.Erstgespraech_am)));
     const nd = [1, 2].map((n) => dienst(f, n)).filter((x) => x && x.Datum >= heute() && !x.Erledigt).sort((a, b) => (a.Datum < b.Datum ? -1 : 1))[0];
     if (nd && !f.Weitergeleitet_am && f.Status !== STATUS.beendet) info += ' · Dienst ' + langTag(nd.Datum);
     if (f.Quelle === 'von Hand' && f.Test !== 'ja') info += ' · von Hand angelegt';
@@ -627,7 +636,7 @@
   function renderStatus() { const el = document.getElementById('syncstatus'); if (el) el.innerHTML = statusHtml(); }
 
   // ── Anmeldung (wie Volo-App) ────────────────────────────────
-  function logo() { return '<div class="logo" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 20 20"><rect x="7" y="2" width="6" height="16" fill="#fff"/><rect x="2" y="7" width="16" height="6" fill="#fff"/></svg></div>'; }
+  function logo() { return '<img class="logo-bild" src="icons/icon-192-v2.png" alt="" aria-hidden="true">'; }
   function seiteOhneEinladung() {
     return '<div class="anmelden">' + logo() + '<h1>FWKO-App RK Seiersberg</h1><p>Diese App ist nur für die Freiwilligenkoordination.<br>Öffne den Einladungslink oder gib hier den Code aus der Einladung ein.</p>' +
       '<form data-form="code" style="display:flex;flex-direction:column;gap:0.6rem;width:100%;max-width:18rem"><input name="code" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Code aus der Einladung" aria-label="Einladungscode" style="min-height:3rem;border:1.5px solid #C4C4C4;border-radius:0.75rem;padding:0 0.9rem;font-size:1.15rem;text-align:center;letter-spacing:0.08em"><button class="knopf haupt breit" type="submit">Weiter</button></form></div>';
@@ -741,12 +750,13 @@
     const bereit = alle.filter((f) => f.Status !== STATUS.beendet && !f.Weitergeleitet_am && !f.Community_am && !fehlt(f).length).length;
     if (bereit && S.filter !== 'fertig') h += '<div class="karte gruen zeile-mitte">' + ICON.haken.replace('<svg', '<svg class="sym-gruen"') + '<b class="text-gruen">' + (bereit === 1 ? '1 Person bereit für den Bezirk' : bereit + ' Personen bereit für den Bezirk') + '</b></div>';
     if (!liste.length) h += '<div class="karte leer-karte"><div>' + (S.filter === 'fertig' ? 'Noch niemand abgeschlossen.' : 'Hier ist gerade niemand.') + '</div><a class="knopf haupt" href="#/neu">Person anlegen</a></div>';
+    // seit 0.3.0 kompakt: eine Zeile pro Person, Stand als kurzes Kennzeichen rechts, Infozeile einzeilig
     liste.forEach(({ f, st }) => {
       const a = andere(f);
-      h += '<a class="zeile-karte" href="#/person/' + encodeURIComponent(f.ID) + '">' + avatar(f) + '<span class="wachsen spalte">' +
-        '<span class="name-zeile"><b class="name">' + esc(name(f)) + '</b>' + (f.Test === 'ja' ? pill('st-gelb-test', 'Test') : '') + (f.Praktikum === 'ja' ? pill('st-blau', 'Volo') : '') +
-        (a && a.antwort === 'nein' ? pill('st-orange', 'in Volo beendet') : '') + '</span>' +
-        '<span>' + pill(st.cls, st.t) + '</span><span class="klein">' + esc(infoZeile(f)) + '</span></span><span class="pfeil" aria-hidden="true">›</span></a>';
+      h += '<a class="leute-zeile" href="#/person/' + encodeURIComponent(f.ID) + '">' + avatar(f) + '<span class="leute-text">' +
+        '<span class="leute-oben"><b class="name">' + esc(name(f)) + '</b>' + pill(st.cls + ' mini stand', st.k) + '</span>' +
+        '<span class="leute-info">' + (f.Test === 'ja' ? pill('st-gelb-test mini', 'Test') : '') + (f.Praktikum === 'ja' ? pill('st-blau mini', 'Volo') : '') +
+        (a && a.antwort === 'nein' ? pill('st-orange mini', 'in Volo beendet') : '') + '<span class="leute-info-text">' + esc(infoZeile(f)) + '</span></span></span></a>';
     });
     return h + '</main>';
   }
@@ -787,6 +797,7 @@
       return '<button class="doku-zeile' + (e ? ' da' : '') + '" data-act="doku" data-id="' + esc(f.ID) + '" data-d="' + esc(d.ID) + '"><span class="kreis" aria-hidden="true">' + (e ? '✓' : '') + '</span>' +
         '<span class="wachsen doku-name">' + esc(d.Name) + '</span><span class="doku-stand">' + (e ? 'da · ' + esc(kurz(e.Erledigt_am)) : foto ? 'Foto machen' : 'antippen') + '</span></button>';
     }).join('') + '</div>';
+    if (!alleDa && !beendet && !f.Community_am) h += erinnernKarte(f, fe);
     // 3 · Schnupperdienste
     h += '<div class="abschnitt">3 · Schnupperdienste</div>';
     h += alleDa ? '<div class="karte gruen eng"><b class="text-gruen">Freigegeben für weitere Dienste</b><span class="klein">Alle Unterlagen da. Weitere Dienste plant die Dienstplanung.</span></div>'
@@ -810,12 +821,33 @@
     h += '<div class="abschnitt">5 · WhatsApp-Community</div>';
     if (f.Community_am) h += '<button class="zeile-karte" data-act="datum" data-art="community" data-id="' + esc(f.ID) + '">' + ICON.haken.replace('<svg', '<svg class="sym-gruen"') + '<span class="wachsen spalte"><b>In Community aufgenommen am ' + esc(kurz(f.Community_am)) + '</b>' +
       '<span class="klein">' + (f.Praktikum === 'ja' ? 'Übergeben ans Volo-Team · in der Volo-App jetzt „In Ausbildung“' : 'Abgeschlossen') + (f.Community_von && /Volo-App/.test(f.Community_von) ? ' · abgehakt in der Volo-App' : '') + '</span></span>' + ICON.stift + '</button>';
-    else if (!beendet) h += '<div class="karte"><span>' + (f.Weitergeleitet_am ? 'Letzter Schritt: in die WhatsApp-Community aufnehmen. Damit ist die Person übergeben.' : 'Meist nach dem Weiterleiten. Damit ist die Person übergeben.') + '</span><button class="knopf haupt" data-act="community-ja" data-id="' + esc(f.ID) + '">In Community aufgenommen</button></div>';
+    else if (!beendet && communityFrei(f)) h += '<div class="karte"><span>Letzter Schritt: in die WhatsApp-Community aufnehmen. Damit ist die Person übergeben.</span><button class="knopf haupt" data-act="community-ja" data-id="' + esc(f.ID) + '">In Community aufgenommen</button></div>';
+    else if (!beendet) h += '<div class="karte"><span class="klein">Erst möglich, wenn ' + (alleDa ? 'alles an den Bezirk weitergeleitet ist.' : 'alle Unterlagen da sind und alles an den Bezirk weitergeleitet ist.') + '</span>' +
+      '<button class="knopf gesperrt" disabled aria-disabled="true">' + ICON.schloss + 'In Community aufgenommen</button></div>';
     else h += '<div class="karte eng"><span class="klein">–</span></div>';
     if (!beendet && !f.Community_am) h += '<button class="dezent loeschen-link" data-act="ende" data-id="' + esc(f.ID) + '">Kein Interesse mehr</button>';
-    h += '<button class="dezent loeschen-link klein-link" data-act="fehleintrag" data-id="' + esc(f.ID) + '">Fehleintrag löschen (doppelt oder vertippt)</button>';
+    if (f.Test === 'ja') h += '<button class="dezent loeschen-link" data-act="test-loeschen" data-id="' + esc(f.ID) + '">Testperson löschen (auch in der Volo-App, samt Foto)</button>';
+    else h += '<button class="dezent loeschen-link klein-link" data-act="fehleintrag" data-id="' + esc(f.ID) + '">Fehleintrag löschen (doppelt oder vertippt)</button>';
     if (f.Geaendert_am) h += '<div class="klein mitte">Zuletzt geändert ' + esc(zeitstempel(f.Geaendert_am)) + (f.Geaendert_von ? ' von ' + esc(f.Geaendert_von) : '') + '</div>';
     return h + '</main>';
+  }
+
+  // seit 0.3.0: WhatsApp-Community erst, wenn alles da und weitergeleitet ist (die Schnittstelle prüft dasselbe)
+  function communityFrei(f) { return !fehlt(f).length && !!f.Weitergeleitet_am; }
+  // seit 0.3.0: an fehlende Unterlagen erinnern – WhatsApp mit fertigem Text (wie „FWKO erinnern“ in der Volo-App)
+  function erinnerText(f, fe) {
+    const ich = String((S.auth && S.auth.ich.Name) || '').split(' ')[0];
+    return 'Hallo ' + (f.Vorname || '') + '! Danke für dein Interesse am Roten Kreuz Seiersberg. Für deinen Start fehlt noch: ' + fe.map((d) => d.Name).join(', ') +
+      '. Kannst du mir das bitte schicken oder vorbeibringen? Danke!' + (ich ? ' ' + ich : '');
+  }
+  function erinnernKarte(f, fe) {
+    const naechste = f.Erinnert_am ? addTage(String(f.Erinnert_am).slice(0, 10), 7) : '';
+    let h = '<div class="karte erinnern-karte"><div class="fett">Fehlt noch: ' + esc(fe.map((d) => d.Name).join(', ')) + '</div>' +
+      '<div class="klein">' + (f.Erinnert_am ? 'Zuletzt erinnert: ' + esc(langTag(f.Erinnert_am)) + ' · fehlt dann noch etwas, erinnert dich die App ' + (naechste <= heute() ? 'heute' : 'am ' + esc(langTag(naechste))) + '.' : 'Noch nicht erinnert · Erstgespräch vor ' + esc(tageText(tageSeit(f.Erstgespraech_am))) + '.') + '</div>';
+    if (!telefonWa(f.Telefon)) return h + '<div class="hinweis-gelb">Keine Handynummer – oben bei den Angaben (Stift) eintragen, dann geht die Erinnerung per WhatsApp.</div></div>';
+    return h + '<div class="wa-vorschau">' + esc(erinnerText(f, fe)) + '</div>' +
+      '<button class="knopf gruen" data-act="erinnern" data-id="' + esc(f.ID) + '">' + ICON.wa + 'Per WhatsApp erinnern</button>' +
+      '<div class="klein">Öffnet WhatsApp mit diesem Text – du drückst nur noch Senden.</div></div>';
   }
 
   // ── Schnupperdienst eintragen ───────────────────────────────
@@ -945,7 +977,8 @@
     if (route()[0] === 'verbindungen' && !S.modal) render();
   }
   const PUSH_THEMEN = [['erstgespraech', 'Neu aus dem Erstgespräch', 'sofort, wenn das Tablet eine Person meldet (Testpersonen nur an den Admin)'], ['bezirk', 'Schon an den Bezirk geschickt?', 'am Tag nach „alles da“, dann alle 3 Tage'],
-    ['dienste', 'Schnupperdienste', 'am Vortag; „stattgefunden?“ am Tag danach, dann montags'], ['unterlagen', 'Unterlagen fehlen noch', 'montags gesammelt']];
+    ['dienste', 'Schnupperdienste', 'am Vortag; „stattgefunden?“ am Tag danach, dann montags'], ['unterlagen', 'Unterlagen fehlen noch', 'montags gesammelt'],
+    ['erinnern', 'Nochmal an Unterlagen erinnern?', '7 Tage nach „Per WhatsApp erinnern“, wenn noch etwas fehlt – dann wieder alle 7 Tage']];
   const PUSH_ROLLEN = ['Admin', 'FWKO'];
   function pushRegeln() {
     let r = {}; try { r = JSON.parse(einstellung('Push_Regeln', '{}')) || {}; } catch (e) { r = {}; }
@@ -965,21 +998,22 @@
   const KAPITEL = {
     leute: ['Meine Leute', 'Hier steht jede Person aus dem Erstgespräch und jede, die du selbst anlegst. Die Farbe zeigt den Stand: Gelb – Unterlagen fehlen noch. Grün – alles da, an den Bezirk weiterleiten. Blau – weitergeleitet, noch in die WhatsApp-Community aufnehmen. Abgeschlossene findest du unter „Zeigen“. Ganz oben stehen Rückfragen aus der Volo-App.'],
     person: ['Unterlagen', 'Die 4 Formulare und das Foto vom Tablet kommen automatisch in dein RK-Postfach. Was die Person nachreicht, tippst du an, sobald du es hast – das heutige Datum wird eingetragen. Nochmal antippen: Datum ändern oder „Doch nicht da – entfernen“. „Foto“ steht nur dabei, wenn es am Tablet nicht gemacht wurde.'],
+    erinnern: ['An Unterlagen erinnern', 'Fehlt noch etwas, steht unter den Unterlagen „Per WhatsApp erinnern“. WhatsApp öffnet sich mit fertigem Text, was noch fehlt – du drückst nur noch Senden. Die App merkt sich „erinnert am …“ und erinnert dich nach 7 Tagen, falls dann noch etwas fehlt. Ohne Handynummer: zuerst oben bei den Angaben (Stift) eintragen.'],
     foto: ['Foto', 'Das Foto vom Tablet erscheint als kleines Bild bei der Person. Antippen vergrößert es. Fehlt es, tippst du auf „Foto machen“ und fotografierst die Person mit dem Handy (Hochformat, Kopf und Schultern). Das Foto wird nur einmal gespeichert und gelöscht, sobald die Person überall fertig ist.'],
     dienst: ['Schnupperdienste', 'Bis alle Unterlagen da sind, sind höchstens 2 Dienste erlaubt. Datum wählen, Tag oder Nacht antippen – die Zeit wird vorgeschlagen und lässt sich ändern. Nacht: 19–06 Uhr, vor Samstag, Sonntag oder Feiertag 19–08 Uhr. Tag: 08–19 Uhr, unter der Woche nur als Ausnahme. Nach dem Dienst antippen: „War da“ oder „Nicht gekommen“.'],
     bezirk: ['An den Bezirk', 'Sind alle Unterlagen da, schickst du alles gemeinsam aus deinem RK-Postfach an den Bezirk: 4 Formulare, Foto und das Nachgereichte. Danach „Ja, heute weitergeleitet“ antippen. Bis dahin erinnert dich die App am Tag danach und dann alle 3 Tage. Antippen von „Weitergeleitet am …“: Datum ändern oder zurücknehmen.'],
-    community: ['WhatsApp-Community', 'Zum Schluss nimmst du die Person in die WhatsApp-Community auf und hakst das hier ab. Damit ist sie übergeben. Praktikanten sind dann in der Volo-App „In Ausbildung“. Das Volo-Team kann das auch in der Volo-App abhaken – dann steht es hier auch.'],
-    ende: ['Kein Interesse mehr', 'Unten auf der Personenkarte: „Kein Interesse mehr“ mit Grund. Die Person bleibt erhalten und lässt sich jederzeit „Wieder aufnehmen“. Bei Praktikanten fragt die Volo-App, ob sie dort auch ausscheiden. Umgekehrt steht oben unter „Meine Leute“: „In der Volo-App beendet – auch hier beenden?“. Bei „Nein, bleibt“ zeigt ein oranges Kennzeichen, dass sie in der Volo-App beendet ist. Doppelt oder vertippt angelegt: „Fehleintrag löschen“ (mit Rückgängig).'],
+    community: ['WhatsApp-Community', 'Zum Schluss nimmst du die Person in die WhatsApp-Community auf und hakst das hier ab. Das geht erst, wenn alle Unterlagen da sind und alles an den Bezirk weitergeleitet ist (vorher ist der Knopf grau mit Schloss – auch in der Volo-App). Damit ist sie übergeben. Praktikanten sind dann in der Volo-App „In Ausbildung“. Das Volo-Team kann das auch in der Volo-App abhaken – dann steht es hier auch.'],
+    ende: ['Kein Interesse mehr', 'Unten auf der Personenkarte: „Kein Interesse mehr“ mit Grund. Die Person bleibt erhalten und lässt sich jederzeit „Wieder aufnehmen“. Bei Praktikanten fragt die Volo-App, ob sie dort auch ausscheiden. Umgekehrt steht oben unter „Meine Leute“: „In der Volo-App beendet – auch hier beenden?“. Bei „Nein, bleibt“ zeigt ein oranges Kennzeichen, dass sie in der Volo-App beendet ist. Doppelt oder vertippt angelegt: „Fehleintrag löschen“ (mit Rückgängig). Testpersonen (Testmodus): „Testperson löschen“ entfernt sie ohne Rückfrage hier, in der Volo-App und samt Foto – 6 Sekunden lang gibt es „Rückgängig“.'],
     neu: ['Person anlegen', 'Personen aus dem Erstgespräch kommen von selbst. Mit „+ Person“ legst du jemanden an, der nicht am Tablet war – dafür ist ein Grund Pflicht, er steht dann auf der Personenkarte. Die 4 Formulare (Papier) und das Foto stehen dann bei den Unterlagen. Mit „Praktikum: Ja“ erscheint die Person auch in der Volo-App.'],
     mehr: ['Mein Gerät und Mehr', 'Unter „Mehr“ → „Mein Gerät“ schaltest du Benachrichtigungen ein, wählst die Schriftgröße und änderst die PIN. Der Punkt oben im roten Kopf zeigt den Abgleich (grün = aktuell); antippen gleicht sofort ab. Ohne Internet speichert die App alles und schickt es später. Nur der Admin sieht Team, Verbindungen, Erinnerungen und den Testmodus.'],
   };
-  const KAPITEL_FUER = { leute: ['leute'], person: ['person', 'foto', 'bezirk', 'community', 'ende'], dienst: ['dienst'], neu: ['neu'], mehr: ['mehr'] };
+  const KAPITEL_FUER = { leute: ['leute'], person: ['person', 'erinnern', 'foto', 'bezirk', 'community', 'ende'], dienst: ['dienst'], neu: ['neu'], mehr: ['mehr'] };
   const KURZ = [
     ['Neue Person', 'Nach dem Erstgespräch am Tablet steht die Person von selbst in „Meine Leute“ (gelb). Du bekommst eine Benachrichtigung.'],
-    ['Unterlagen', 'Person antippen → bei „2 · Unterlagen“ jedes Dokument antippen, sobald du es hast.'],
+    ['Unterlagen', 'Person antippen → bei „2 · Unterlagen“ jedes Dokument antippen, sobald du es hast. Fehlt etwas: „Per WhatsApp erinnern“.'],
     ['Schnupperdienste', 'Bei „3“ Datum und Tag oder Nacht wählen → Speichern. Höchstens 2, bis alles da ist. Danach „War da“ antippen.'],
     ['Alles da → Bezirk', 'Wird die Person grün: alles gemeinsam aus deinem RK-Postfach an den Bezirk schicken, dann „Ja, heute weitergeleitet“.'],
-    ['Community', 'Person in die WhatsApp-Community aufnehmen → „In Community aufgenommen“. Fertig!'],
+    ['Community', 'Erst wenn alles weitergeleitet ist: Person in die WhatsApp-Community aufnehmen → „In Community aufgenommen“. Fertig!'],
     ['Kein Interesse', 'Ganz unten „Kein Interesse mehr“ mit Grund.'],
   ];
   function hilfeHtml(bereich) {
@@ -1107,8 +1141,23 @@
       else setze(f.ID, { Community_am: '', Community_von: '', Status: f.Status === STATUS.beendet ? f.Status : f.Weitergeleitet_am ? STATUS.weiter : STATUS.aufnahme }, 'Community zurückgenommen.');
     },
     'weiter-ja': (el) => setze(el.dataset.id, { Weitergeleitet_am: heute(), Weitergeleitet_von: S.auth.ich.Name, Status: STATUS.weiter }, 'Weitergeleitet am ' + kurz(heute())),
-    'community-ja': (el) => { const f = fw(el.dataset.id); setze(f.ID, { Community_am: heute(), Community_von: S.auth.ich.Name, Status: STATUS.uebergeben }, f.Praktikum === 'ja' ? 'Übergeben – in der Volo-App „In Ausbildung“' : 'Abgeschlossen'); },
+    'community-ja': (el) => { const f = fw(el.dataset.id); if (!communityFrei(f)) { toast('Nicht möglich: erst wenn alles da und weitergeleitet ist.'); return; } setze(f.ID, { Community_am: heute(), Community_von: S.auth.ich.Name, Status: STATUS.uebergeben }, f.Praktikum === 'ja' ? 'Übergeben – in der Volo-App „In Ausbildung“' : 'Abgeschlossen'); },
     ende: (el) => { S.modal = { typ: 'ende', id: el.dataset.id }; render(); },
+    erinnern: (el) => {
+      const f = fw(el.dataset.id), fe = f ? fehlt(f) : [];
+      if (!f || !fe.length) return;
+      // zuerst WhatsApp öffnen (sonst blockiert das Handy das neue Fenster), dann „erinnert am“ vermerken
+      window.open('https://wa.me/' + telefonWa(f.Telefon) + '?text=' + encodeURIComponent(erinnerText(f, fe)), '_blank', 'noopener');
+      setze(f.ID, { Erinnert_am: heute() }, 'Erinnert am ' + kurz(heute()));
+    },
+    'test-loeschen': (el) => {
+      const f = fw(el.dataset.id); if (!f || f.Test !== 'ja') return;
+      // ohne Rückfrage: sofort ausgeblendet, gelöscht erst nach 6 Sekunden (so lange gibt es „Rückgängig“)
+      const id = f.ID, nm = name(f);
+      S.testWeg[id] = setTimeout(() => { delete S.testWeg[id]; aendern('Freiwillige', { ID: id }, 'delete'); render(); }, 6500);
+      location.hash = '#/leute'; render();
+      toast(nm + ' gelöscht – auch in der Volo-App und das Foto.', 'Rückgängig', () => { clearTimeout(S.testWeg[id]); delete S.testWeg[id]; render(); });
+    },
     wieder: (el) => { const f = fw(el.dataset.id); setze(f.ID, { Status: statusOhneEnde(f), Ende_am: '', Ende_Grund: '', Ende_Kommentar: '', Andere_App_beendet: '' }, 'Wieder aufgenommen.'); },
     angaben: (el) => { S.modal = { typ: 'angaben', id: el.dataset.id }; render(); },
     'rf-ja': (el) => { const f = fw(el.dataset.id), a = andere(f) || {}; setze(f.ID, { Status: STATUS.beendet, Ende_am: heute(), Ende_Grund: a.art === 'geloescht' ? 'Fehleintrag (in der Volo-App gelöscht)' : a.grund || 'Kein Interesse', Ende_Kommentar: a.kommentar || '', Andere_App_beendet: JSON.stringify(Object.assign(a, { antwort: 'ja' })) }, name(f) + ': auch hier beendet'); },
@@ -1253,7 +1302,32 @@
     const k = t.dataset && t.dataset.wahl;
     if (k && WAHL[k]) { WAHL[k](t.value); render(); }
   });
-  window.addEventListener('hashchange', () => { if (!/^#\/(dienst|neu)/.test(location.hash)) S.form = null; S.modal = null; render(); window.scrollTo(0, 0); fotosLaden(); });
+  // seit 0.3.0: Position halten. Zurück zu einer Seite (z. B. nach „Speichern“ beim Schnupperdienst) → dieselbe Stelle wie vorher;
+  // neue Seite → oben. Neu zeichnen nach dem Eintragen lässt die Position ohnehin stehen.
+  const scrollStand = {}, navStapel = [location.hash || '#/leute'];
+  window.addEventListener('scroll', () => { if (!S.modal && !document.body.dataset.sperre) scrollStand[location.hash || '#/leute'] = window.scrollY; }, { passive: true });
+  window.addEventListener('hashchange', (e) => {
+    const neu = location.hash || '#/leute';
+    if (!/^#\/(dienst|neu)/.test(neu)) S.form = null;
+    S.modal = null; scrollSperre(false);
+    const zurueck = navStapel.length > 1 && navStapel[navStapel.length - 2] === neu;
+    if (zurueck) navStapel.pop(); else if (navStapel[navStapel.length - 1] !== neu) navStapel.push(neu);
+    if (navStapel.length > 30) navStapel.splice(0, navStapel.length - 30);
+    render();
+    window.scrollTo(0, zurueck || /^#?\/?(leute)?$/.test(neu.replace(/^#/, '')) ? scrollStand[neu] || 0 : 0);
+    fotosLaden();
+  });
+  // seit 0.3.0: sichtbares Antippen wie in der Volo-App – Element wird kurz dunkler und etwas kleiner
+  document.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest && e.target.closest('button, a, label.chip, [data-act]');
+    if (!el || el.disabled || el.classList.contains('ueberlagerung') || el.classList.contains('bild-ueberlagerung')) return;
+    el.classList.add('gedrueckt');
+    const weg = () => setTimeout(() => el.classList.remove('gedrueckt'), 140);
+    el.addEventListener('pointerup', weg, { once: true });
+    el.addEventListener('pointercancel', weg, { once: true });
+    el.addEventListener('pointerleave', weg, { once: true });
+    setTimeout(() => el.classList.remove('gedrueckt'), 700);
+  }, { passive: true });
   window.addEventListener('online', () => { S.online = true; abgleich(); });
   window.addEventListener('offline', () => { S.online = false; render(); });
   let versteckt = 0;

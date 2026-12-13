@@ -578,3 +578,23 @@ svg.sym-gruen { color: var(--gruen); } svg.sym-blau { color: var(--blau); }
 .kopf h1 { white-space: normal; overflow-wrap: anywhere; }
 .doku-zeile .doku-name { overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
 .knopf svg, .zeile-karte > svg, .zeile-mitte > svg, .zeile-oben > svg { flex: none; width: 1.4rem; height: 1.4rem; }
+
+/* ══ FWKO-App 0.3.0 ══ */
+/* Logo wie das App-Symbol (dünnes Kreuz, „FWKO“ rechts unten) */
+.logo-bild { width: 4.5rem; height: 4.5rem; border-radius: 1.1rem; display: block; }
+/* Meine Leute kompakt: eine Zeile pro Person */
+.leute-zeile { display: flex; gap: 0.625rem; align-items: center; background: var(--weiss); border-radius: 0.75rem; padding: 0.45rem 0.625rem; min-height: 3.25rem; text-decoration: none; color: var(--tinte); }
+.inhalt > .leute-zeile + .leute-zeile { margin-top: -0.25rem; }
+.leute-zeile .avatar { width: 2.4rem; height: 2.4rem; font-size: 0.82rem; }
+.leute-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.leute-oben { display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
+.leute-oben .name { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+.pill.mini { min-height: 1.3rem; padding: 0 0.4rem; font-size: 0.72rem; border-radius: 0.5rem; flex: none; white-space: nowrap; }
+.pill.mini.stand { margin-left: auto; }
+.leute-info { font-size: 0.82rem; color: var(--grau); display: flex; align-items: center; gap: 0.3rem; min-width: 0; }
+.leute-info-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* An fehlende Unterlagen erinnern */
+.karte.erinnern-karte { border: 2px solid #E2B33C; }
+.wa-vorschau { background: var(--gruen-hell); color: #1D3B26; border-radius: 0.75rem; padding: 0.6rem 0.75rem; font-size: 0.9rem; line-height: 1.4; overflow-wrap: anywhere; }
+/* Gesperrter Knopf (Community erst, wenn alles da und weitergeleitet) */
+.knopf.gesperrt, .knopf.gesperrt:disabled { background: var(--grau-hell); border: 1.5px dashed #B5B5B5; color: #6B6B6B; cursor: not-allowed; }

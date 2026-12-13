@@ -1,7 +1,7 @@
 // Service Worker: hält die App-Dateien offline bereit. Daten laufen nie über den Cache.
-const VERSION = 'fwko-0.2.0';
+const VERSION = 'fwko-0.3.0';
 const DATEIEN = ['./', './index.html', './styles.css', './app.js', './config.js', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
+  './icons/icon-192-v2.png', './icons/icon-512-v2.png', './icons/icon-180-v2.png', './icons/icon-maskable-512-v2.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(DATEIEN.map((d) => new Request(d, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -46,7 +46,7 @@ async function nachrichtHolen() {
 
 self.addEventListener('push', (e) => {
   e.waitUntil(nachrichtHolen().then((n) => self.registration.showNotification(n.titel || 'FWKO-App', {
-    body: n.text || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'fwko', renotify: true, data: { ziel: n.ziel || '#/leute' },
+    body: n.text || '', icon: 'icons/icon-192-v2.png', badge: 'icons/icon-192-v2.png', tag: 'fwko', renotify: true, data: { ziel: n.ziel || '#/leute' },
   })));
 });
 
