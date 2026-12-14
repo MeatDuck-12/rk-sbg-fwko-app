@@ -6,8 +6,13 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.3.0';
+  const APP_VERSION = '0.4.0';
   const VERSIONEN = [
+    { v: '0.4.0', datum: '2026-12-14', punkte: [
+      'Schnupperdienst per WhatsApp ankündigen: Unter jedem geplanten Dienst öffnet ein Knopf WhatsApp mit fertigem Text – Datum, Tag oder Nacht, Uhrzeit, Treffpunkt und Kleidung. Danach steht dort „Angekündigt am …“.',
+      'Termin nach dem Ankündigen geändert? Ein gelber Hinweis erinnert dich, nochmal anzukündigen.',
+      'Am Tag vor dem Dienst: Benachrichtigung „Schnupperdienst morgen“ und oben in „Meine Leute“ die Karte „Morgen Schnupperdienst“ mit „Per WhatsApp erinnern“.',
+      'Admin: Treffpunkt und Hinweis für die WhatsApp-Texte unter Mehr → Erinnerungen.'] },
     { v: '0.3.0', datum: '2026-12-13', punkte: [
       'Neues App-Symbol wie bei Volo- und Doks-App: rotes Feld, weißes Kreuz, „FWKO“ rechts unten.',
       'Sichtbares Antippen: Knöpfe, Zeilen und die PIN-Tasten werden beim Antippen kurz dunkler.',
@@ -34,7 +39,7 @@
   const GRUENDE = ['Kein Interesse', 'Zeitmangel', 'Umzug', 'Sonstiges'];
   const GRUENDE_HAND = ['Tablet war nicht verfügbar', 'Erstgespräch außerhalb der Ortsstelle', 'Nachtrag: vor Start der App aufgenommen', 'Sonstiges'];
   const STATUS = { aufnahme: 'In Aufnahme', weiter: 'Weitergeleitet', uebergeben: 'Übergeben', beendet: 'Beendet' };
-  const DATUM_FELDER = ['Erstgespraech_am', 'Manuell_am', 'Weitergeleitet_am', 'Community_am', 'Ende_am', 'Erledigt_am', 'Datum', 'Foto_am', 'Erinnert_am'];
+  const DATUM_FELDER = ['Erstgespraech_am', 'Manuell_am', 'Weitergeleitet_am', 'Community_am', 'Ende_am', 'Erledigt_am', 'Datum', 'Foto_am', 'Erinnert_am', 'Angekuendigt_am'];
   const $app = document.getElementById('app');
   const S = {
     server: null, daten: null, idx: null, queue: [], fehlerOps: [], auth: null, online: navigator.onLine,
@@ -725,7 +730,7 @@
     }
     if ((await sha256('fwko:' + pin)) === lade(LS.pin, '')) {
       S.entsperrt = true; S.pinFehler = 0; sessionStorage.setItem('fwko.offen', '1');
-      render(); abgleich(); neuInVersion();
+      render(); zuTeil(); abgleich(); neuInVersion();
     } else { S.pinFehler++; toast('Falsche PIN'); render(); pinFalsch(); }
   }
   function neuInVersion() { if (lade(LS.version, '') !== APP_VERSION) { speichere(LS.version, APP_VERSION); S.modal = { typ: 'neu' }; render(); } }
@@ -743,6 +748,7 @@
     const alle = D().Freiwillige.filter(sichtbar);
     let h = kopf('Meine Leute', 'FWKO · RK Seiersberg', { hilfe: 'leute', mehr: true }) + '<main class="inhalt">';
     h += alle.map(rueckfrageKarte).join('');
+    h += morgenKarten(alle); // seit 0.4.0: am Vortag angepinnt
     h += '<div class="leute-kopf">' + '<label class="feld wachsen">Zeigen<select data-wahl="filter"><option value="offen"' + (S.filter === 'offen' ? ' selected' : '') + '>Offen</option><option value="fertig"' + (S.filter === 'fertig' ? ' selected' : '') + '>Abgeschlossen</option><option value="alle"' + (S.filter === 'alle' ? ' selected' : '') + '>Alle</option></select></label>' +
       '<a class="knopf haupt plus" href="#/neu">' + ICON.plus + 'Person</a></div>';
     const liste = alle.map((f) => ({ f, st: statusInfo(f) })).filter((x) => S.filter === 'alle' || x.st.grp === S.filter)
@@ -799,7 +805,7 @@
     }).join('') + '</div>';
     if (!alleDa && !beendet && !f.Community_am) h += erinnernKarte(f, fe);
     // 3 · Schnupperdienste
-    h += '<div class="abschnitt">3 · Schnupperdienste</div>';
+    h += '<div class="abschnitt" id="dienste">3 · Schnupperdienste</div>';
     h += alleDa ? '<div class="karte gruen eng"><b class="text-gruen">Freigegeben für weitere Dienste</b><span class="klein">Alle Unterlagen da. Weitere Dienste plant die Dienstplanung.</span></div>'
       : '<div class="karte gelb eng"><b class="text-gelb">Höchstens 2 Dienste</b><span class="klein">Weitere Dienste erst, wenn alle Unterlagen da sind. Fehlt: ' + esc(fe.map((d) => d.Name).join(', ')) + '.</span></div>';
     [1, 2].forEach((nr) => {
@@ -809,7 +815,9 @@
         const war = s.Erledigt === 'ja' ? pill('st-gruen', '✓ war da') : s.Erledigt === 'nein' ? pill('st-rot', 'nicht gekommen') : s.Datum < heute() ? pill('st-gelb', 'Stattgefunden? Antippen') : pill('st-blau', 'geplant');
         unter = '<b>' + esc(langTag(s.Datum) + ' · ' + s.Art + ' ' + s.Von + '–' + s.Bis) + '</b><span>' + war + '</span>';
       } else unter = '<b class="text-rot">+ eintragen</b>';
-      h += '<a class="zeile-karte" href="#/dienst/' + encodeURIComponent(f.ID) + '/' + nr + '"><span class="wachsen spalte"><span class="klein fett">' + nr + '. Schnupperdienst</span>' + unter + '</span><span class="pfeil" aria-hidden="true">›</span></a>';
+      const zeile = '<a class="zeile-karte" href="#/dienst/' + encodeURIComponent(f.ID) + '/' + nr + '"><span class="wachsen spalte"><span class="klein fett">' + nr + '. Schnupperdienst</span>' + unter + '</span><span class="pfeil" aria-hidden="true">›</span></a>';
+      const box = s ? dienstBox(f, s) : '';
+      h += box ? '<div class="dienst-karte">' + zeile + box + '</div>' : zeile;
     });
     // 4 · An den Bezirk
     h += '<div class="abschnitt">4 · An den Bezirk</div>';
@@ -848,6 +856,78 @@
     return h + '<div class="wa-vorschau">' + esc(erinnerText(f, fe)) + '</div>' +
       '<button class="knopf gruen" data-act="erinnern" data-id="' + esc(f.ID) + '">' + ICON.wa + 'Per WhatsApp erinnern</button>' +
       '<div class="klein">Öffnet WhatsApp mit diesem Text – du drückst nur noch Senden.</div></div>';
+  }
+
+  // seit 0.4.0: Schnupperdienst per WhatsApp ankündigen und am Vortag erinnern. Die App verschickt nichts selbst.
+  const WA_ORT = 'Rotkreuz-Ortsstelle Seiersberg';
+  const WA_HINWEIS = 'Bitte komm 15 Minuten früher. Am besten feste Schuhe, Jeans und ein weißes T-Shirt (bitte nichts Auffälliges).';
+  const WOCHENTAG_LANG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  function langDatum(s) { const d = alsDatum(s); return d ? WOCHENTAG_LANG[d.getDay()] + ', ' + kurz(s) : ''; }
+  function ichVorname() { return String((S.auth && S.auth.ich.Name) || '').split(' ')[0]; }
+  function satz(t) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t && !/[.!?]$/.test(t) ? t + '.' : t; }
+  // Treffpunkt und Hinweis stellt der Admin unter Mehr → Erinnerungen ein (leer = Standard)
+  function waTeile(ort, hin) {
+    return { ort: String(ort !== undefined ? ort : einstellung('WA_Treffpunkt', '')).replace(/[.\s]+$/, '').trim() || WA_ORT,
+      hin: satz(hin !== undefined ? hin : einstellung('WA_Hinweis', '')) || WA_HINWEIS };
+  }
+  function dienstZeit(s) { return s.Art + 'dienst ' + s.Von + '–' + s.Bis + ' Uhr'; }
+  function ankText(f, s, t) {
+    t = t || waTeile(); const ich = ichVorname();
+    return 'Hallo ' + (f.Vorname || '') + '! Dein ' + s.Nr + '. Schnupperdienst beim Roten Kreuz Seiersberg: ' + langDatum(s.Datum) + ', ' + dienstZeit(s) + '. Treffpunkt: ' + t.ort + '. ' + t.hin +
+      ' Bei Fragen melde dich gerne bei mir. Bis dann!' + (ich ? ' ' + ich : '');
+  }
+  function dienstErinnerText(f, s, t) {
+    t = t || waTeile(); const ich = ichVorname();
+    return 'Hallo ' + (f.Vorname || '') + '! Kurze Erinnerung: Morgen (' + langDatum(s.Datum) + ') ist dein Schnupperdienst, ' + dienstZeit(s) + ', ' + t.ort + '. ' + t.hin +
+      ' Gib mir bitte kurz Bescheid, ob es passt. Bis morgen!' + (ich ? ' ' + ich : '');
+  }
+  // Termin, für den angekündigt wurde – ändert er sich, soll nochmal angekündigt werden
+  function dienstSig(s) { return String(s.Datum).slice(0, 10) + ' ' + s.Art + ' ' + s.Von + '-' + s.Bis; }
+  function dienstOffen(f, s) { return !!s && String(s.Datum).slice(0, 10) >= heute() && !s.Erledigt && f.Status !== STATUS.beendet && !f.Community_am; }
+  function dienstMorgen(s) { return String(s.Datum).slice(0, 10) === addTage(heute(), 1); }
+  function dienstGeaendert(s) { return !!(s.Angekuendigt_am && s.Angekuendigt_fuer && s.Angekuendigt_fuer !== dienstSig(s)); }
+  const KEINE_NUMMER = '<div class="hinweis-gelb">Keine Handynummer – oben bei den Angaben (Stift) eintragen, dann geht es per WhatsApp.</div>';
+  function waKnopf(f, s, art) {
+    return '<button class="knopf gruen" data-act="' + (art === 'ang' ? 'ankuendigen' : 'dienst-erinnern') + '" data-id="' + esc(f.ID) + '" data-nr="' + esc(s.Nr) + '">' + ICON.wa +
+      (art === 'ang' ? (dienstGeaendert(s) ? 'Nochmal ankündigen' : 'Per WhatsApp ankündigen') : 'Per WhatsApp erinnern') + '</button>';
+  }
+  function vermerkZeile(f, s, art, text, zusatz) {
+    return '<button class="vermerk-zeile" data-act="dienst-vermerk" data-art="' + art + '" data-id="' + esc(f.ID) + '" data-nr="' + esc(s.Nr) + '"><span class="wachsen">✓ ' + esc(text) +
+      (zusatz ? ' <span class="klein">· ' + esc(zusatz) + '</span>' : '') + '</span>' + ICON.stift + '</button>';
+  }
+  function dienstBox(f, s) {
+    if (!dienstOffen(f, s)) return '';
+    const tel = !!telefonWa(f.Telefon);
+    if (dienstMorgen(s)) {
+      if (s.Erinnert_am) return vermerkZeile(f, s, 'erin', 'Erinnert am ' + kurz(s.Erinnert_am), s.Angekuendigt_am ? 'angekündigt am ' + kurz(s.Angekuendigt_am) : '');
+      return '<div class="dienst-box morgen"><div class="fett">Morgen ist der Dienst – erinnern?</div>' +
+        (tel ? '<div class="wa-vorschau">' + esc(dienstErinnerText(f, s)) + '</div>' + waKnopf(f, s, 'erin') : KEINE_NUMMER) + '</div>';
+    }
+    if (s.Angekuendigt_am && !dienstGeaendert(s)) return vermerkZeile(f, s, 'ang', 'Angekündigt am ' + kurz(s.Angekuendigt_am), 'am Vortag erinnert dich die App');
+    return '<div class="dienst-box offen">' + (dienstGeaendert(s) ? '<div class="hinweis-gelb">Termin geändert nach der Ankündigung am ' + esc(kurz(s.Angekuendigt_am)) + ' – bitte nochmal ankündigen.</div>' : '<div class="fett text-gelb">Noch nicht angekündigt</div>') +
+      (tel ? '<div class="wa-vorschau">' + esc(ankText(f, s)) + '</div>' + waKnopf(f, s, 'ang') + '<div class="klein">Öffnet WhatsApp mit diesem Text – du drückst nur noch Senden.</div>' : KEINE_NUMMER) + '</div>';
+  }
+  // Oben in „Meine Leute“: am Vortag eine Karte je Schnupperdienst, mit „Per WhatsApp erinnern“
+  function morgenKarten(alle) {
+    const morgen = addTage(heute(), 1);
+    return alle.map((f) => [1, 2].map((n) => dienst(f, n)).filter((s) => dienstOffen(f, s) && String(s.Datum).slice(0, 10) === morgen).map((s) => {
+      let h = '<div class="karte morgen-dienst' + (s.Erinnert_am ? ' erinnert' : '') + '"><b class="morgen-titel">Morgen Schnupperdienst</b><a class="zeile-mitte morgen-kopf" href="#/person/' + encodeURIComponent(f.ID) + '/dienste">' + avatar(f) +
+        '<span class="wachsen spalte"><b>' + esc(name(f)) + '</b><span class="klein">' + esc(langTag(s.Datum) + ' · ' + s.Art + ' ' + s.Von + '–' + s.Bis) + '</span></span><span class="pfeil" aria-hidden="true">›</span></a>';
+      if (s.Erinnert_am) h += '<div class="fett text-gruen">✓ Erinnert am ' + esc(kurz(s.Erinnert_am)) + '</div>';
+      else if (!telefonWa(f.Telefon)) h += KEINE_NUMMER;
+      else h += '<div class="wa-vorschau">' + esc(dienstErinnerText(f, s)) + '</div>' + waKnopf(f, s, 'erin');
+      return h + '</div>';
+    }).join('')).join('');
+  }
+  function dienstWa(el, art) {
+    const f = fw(el.dataset.id), s = f && dienst(f, el.dataset.nr);
+    if (!f || !s || !telefonWa(f.Telefon)) return;
+    // zuerst WhatsApp öffnen (sonst blockiert das Handy das neue Fenster), dann vermerken
+    window.open('https://wa.me/' + telefonWa(f.Telefon) + '?text=' + encodeURIComponent(art === 'ang' ? ankText(f, s) : dienstErinnerText(f, s)), '_blank', 'noopener');
+    const alt = { ID: s.ID, Freiwilliger_ID: s.Freiwilliger_ID, Angekuendigt_am: s.Angekuendigt_am || '', Angekuendigt_fuer: s.Angekuendigt_fuer || '', Erinnert_am: s.Erinnert_am || '' };
+    const neu = art === 'ang' ? { Angekuendigt_am: heute(), Angekuendigt_fuer: dienstSig(s) } : { Erinnert_am: heute() };
+    S.modal = null;
+    if (aendern('Schnupperdienste', Object.assign({ ID: s.ID, Freiwilliger_ID: s.Freiwilliger_ID }, neu))) { render(); rueckgaengig((art === 'ang' ? 'Angekündigt am ' : 'Erinnert am ') + kurz(heute()), [['Schnupperdienste', alt]]); }
   }
 
   // ── Schnupperdienst eintragen ───────────────────────────────
@@ -977,7 +1057,7 @@
     if (route()[0] === 'verbindungen' && !S.modal) render();
   }
   const PUSH_THEMEN = [['erstgespraech', 'Neu aus dem Erstgespräch', 'sofort, wenn das Tablet eine Person meldet (Testpersonen nur an den Admin)'], ['bezirk', 'Schon an den Bezirk geschickt?', 'am Tag nach „alles da“, dann alle 3 Tage'],
-    ['dienste', 'Schnupperdienste', 'am Vortag; „stattgefunden?“ am Tag danach, dann montags'], ['unterlagen', 'Unterlagen fehlen noch', 'montags gesammelt'],
+    ['dienste', 'Schnupperdienste', 'am Vortag mit „Per WhatsApp erinnern“; „stattgefunden?“ am Tag danach, dann montags'], ['unterlagen', 'Unterlagen fehlen noch', 'montags gesammelt'],
     ['erinnern', 'Nochmal an Unterlagen erinnern?', '7 Tage nach „Per WhatsApp erinnern“, wenn noch etwas fehlt – dann wieder alle 7 Tage']];
   const PUSH_ROLLEN = ['Admin', 'FWKO'];
   function pushRegeln() {
@@ -989,29 +1069,49 @@
     const regeln = pushRegeln(), uhr = einstellung('Erinnerung_Uhrzeit', '07:00');
     return kopf('Erinnerungen', 'Mehr', { zurueck: '#/mehr', hilfe: 'mehr' }) + '<main class="inhalt"><div class="klein">Gilt für alle Geräte mit eingeschalteten Benachrichtigungen. Braucht Internet.</div>' +
       '<form data-form="einst-push" style="display:flex;flex-direction:column;gap:0.625rem"><div class="karte">' + auswahlFeld('Uhrzeit der Erinnerungen', 'Erinnerung_Uhrzeit', Array.from({ length: 17 }, (_, i) => pad(i + 5) + ':00').map((u) => [u, u + ' Uhr']), uhr) + '<div class="klein">Kommt nur, wenn etwas ansteht.</div></div>' +
-      '<div class="abschnitt">Wer bekommt was?</div>' + PUSH_THEMEN.map((t) => '<div class="karte" style="gap:0.45rem"><div><div class="fett">' + esc(t[1]) + '</div><div class="klein">' + esc(t[2]) + '</div></div><div class="auswahl">' +
+      waTexteKarte() + '<div class="abschnitt">Wer bekommt was?</div>' + PUSH_THEMEN.map((t) => '<div class="karte" style="gap:0.45rem"><div><div class="fett">' + esc(t[1]) + '</div><div class="klein">' + esc(t[2]) + '</div></div><div class="auswahl">' +
         PUSH_ROLLEN.map((r) => '<label class="chip"><input type="checkbox" name="' + t[0] + '" value="' + esc(r) + '"' + (regeln[t[0]].indexOf(r) >= 0 ? ' checked' : '') + ' style="accent-color:#C8001A">' + esc(r) + '</label>').join('') + '</div></div>').join('') +
       '<button class="knopf haupt breit" type="submit">Speichern</button></form></main>';
   }
 
+  // seit 0.4.0: Treffpunkt und Hinweis für die WhatsApp-Texte zum Schnupperdienst (leer = Standard), mit Vorschau
+  const WA_BEISPIEL = () => ({ f: { Vorname: 'Lena' }, s: { Nr: 1, Datum: addTage(heute(), 2), Art: 'Nacht', Von: '19:00', Bis: '06:00' } });
+  function waTexteKarte() {
+    const b = WA_BEISPIEL();
+    return '<div class="abschnitt">WhatsApp-Texte (Schnupperdienst)</div><div class="karte">' +
+      feld('Treffpunkt (Adresse)', 'WA_Treffpunkt', einstellung('WA_Treffpunkt', ''), 'text', 'id="wa-ort" maxlength="150" placeholder="' + esc(WA_ORT) + ', Straße Nr."') +
+      '<label class="feld">Hinweis<textarea name="WA_Hinweis" id="wa-hin" maxlength="300">' + esc(einstellung('WA_Hinweis', '') || WA_HINWEIS) + '</textarea></label>' +
+      '<div class="klein">Datum, Tag oder Nacht, Uhrzeit, Vorname der Person und dein Vorname setzt die App selbst ein. Vor dem Senden lässt sich der Text in WhatsApp noch ändern.</div>' +
+      '<div class="fett">Vorschau Ankündigung (Beispiel)</div><div class="wa-vorschau" id="wa-v1">' + esc(ankText(b.f, b.s)) + '</div>' +
+      '<div class="fett">Vorschau Erinnerung am Vortag (Beispiel)</div><div class="wa-vorschau" id="wa-v2">' + esc(dienstErinnerText(b.f, b.s)) + '</div></div>';
+  }
+  function waVorschauNeu() {
+    const o = document.getElementById('wa-ort'), hi = document.getElementById('wa-hin'), b = WA_BEISPIEL();
+    if (!o || !hi) return;
+    const t = waTeile(o.value, hi.value);
+    document.getElementById('wa-v1').textContent = ankText(b.f, b.s, t);
+    document.getElementById('wa-v2').textContent = dienstErinnerText(b.f, b.s, t);
+  }
+
   // ── Hilfe, Anleitung, Kurzanleitung, Versionen ──────────────
   const KAPITEL = {
-    leute: ['Meine Leute', 'Hier steht jede Person aus dem Erstgespräch und jede, die du selbst anlegst. Die Farbe zeigt den Stand: Gelb – Unterlagen fehlen noch. Grün – alles da, an den Bezirk weiterleiten. Blau – weitergeleitet, noch in die WhatsApp-Community aufnehmen. Abgeschlossene findest du unter „Zeigen“. Ganz oben stehen Rückfragen aus der Volo-App.'],
+    leute: ['Meine Leute', 'Hier steht jede Person aus dem Erstgespräch und jede, die du selbst anlegst. Die Farbe zeigt den Stand: Gelb – Unterlagen fehlen noch. Grün – alles da, an den Bezirk weiterleiten. Blau – weitergeleitet, noch in die WhatsApp-Community aufnehmen. Abgeschlossene findest du unter „Zeigen“. Ganz oben stehen Rückfragen aus der Volo-App und am Tag vor einem Schnupperdienst die Karte „Morgen Schnupperdienst“ mit „Per WhatsApp erinnern“.'],
     person: ['Unterlagen', 'Die 4 Formulare und das Foto vom Tablet kommen automatisch in dein RK-Postfach. Was die Person nachreicht, tippst du an, sobald du es hast – das heutige Datum wird eingetragen. Nochmal antippen: Datum ändern oder „Doch nicht da – entfernen“. „Foto“ steht nur dabei, wenn es am Tablet nicht gemacht wurde.'],
     erinnern: ['An Unterlagen erinnern', 'Fehlt noch etwas, steht unter den Unterlagen „Per WhatsApp erinnern“. WhatsApp öffnet sich mit fertigem Text, was noch fehlt – du drückst nur noch Senden. Die App merkt sich „erinnert am …“ und erinnert dich nach 7 Tagen, falls dann noch etwas fehlt. Ohne Handynummer: zuerst oben bei den Angaben (Stift) eintragen.'],
     foto: ['Foto', 'Das Foto vom Tablet erscheint als kleines Bild bei der Person. Antippen vergrößert es. Fehlt es, tippst du auf „Foto machen“ und fotografierst die Person mit dem Handy (Hochformat, Kopf und Schultern). Das Foto wird nur einmal gespeichert und gelöscht, sobald die Person überall fertig ist.'],
     dienst: ['Schnupperdienste', 'Bis alle Unterlagen da sind, sind höchstens 2 Dienste erlaubt. Datum wählen, Tag oder Nacht antippen – die Zeit wird vorgeschlagen und lässt sich ändern. Nacht: 19–06 Uhr, vor Samstag, Sonntag oder Feiertag 19–08 Uhr. Tag: 08–19 Uhr, unter der Woche nur als Ausnahme. Nach dem Dienst antippen: „War da“ oder „Nicht gekommen“.'],
+    ankuendigen: ['Schnupperdienst ankündigen und erinnern', 'Unter jedem geplanten Schnupperdienst steht „Per WhatsApp ankündigen“: WhatsApp öffnet sich mit fertigem Text – Datum, Tag oder Nacht, Uhrzeit, Treffpunkt und Kleidung. Du drückst nur noch Senden. Danach steht „Angekündigt am …“; antippen: nochmal ankündigen oder zurücknehmen. Änderst du den Termin danach, erinnert dich ein gelber Hinweis, nochmal anzukündigen. Am Tag vor dem Dienst bekommst du eine Benachrichtigung, und oben in „Meine Leute“ steht die Karte „Morgen Schnupperdienst“ mit „Per WhatsApp erinnern“. Die App verschickt nichts selbst.'],
     bezirk: ['An den Bezirk', 'Sind alle Unterlagen da, schickst du alles gemeinsam aus deinem RK-Postfach an den Bezirk: 4 Formulare, Foto und das Nachgereichte. Danach „Ja, heute weitergeleitet“ antippen. Bis dahin erinnert dich die App am Tag danach und dann alle 3 Tage. Antippen von „Weitergeleitet am …“: Datum ändern oder zurücknehmen.'],
     community: ['WhatsApp-Community', 'Zum Schluss nimmst du die Person in die WhatsApp-Community auf und hakst das hier ab. Das geht erst, wenn alle Unterlagen da sind und alles an den Bezirk weitergeleitet ist (vorher ist der Knopf grau mit Schloss – auch in der Volo-App). Damit ist sie übergeben. Praktikanten sind dann in der Volo-App „In Ausbildung“. Das Volo-Team kann das auch in der Volo-App abhaken – dann steht es hier auch.'],
     ende: ['Kein Interesse mehr', 'Unten auf der Personenkarte: „Kein Interesse mehr“ mit Grund. Die Person bleibt erhalten und lässt sich jederzeit „Wieder aufnehmen“. Bei Praktikanten fragt die Volo-App, ob sie dort auch ausscheiden. Umgekehrt steht oben unter „Meine Leute“: „In der Volo-App beendet – auch hier beenden?“. Bei „Nein, bleibt“ zeigt ein oranges Kennzeichen, dass sie in der Volo-App beendet ist. Doppelt oder vertippt angelegt: „Fehleintrag löschen“ (mit Rückgängig). Testpersonen (Testmodus): „Testperson löschen“ entfernt sie ohne Rückfrage hier, in der Volo-App und samt Foto – 6 Sekunden lang gibt es „Rückgängig“.'],
     neu: ['Person anlegen', 'Personen aus dem Erstgespräch kommen von selbst. Mit „+ Person“ legst du jemanden an, der nicht am Tablet war – dafür ist ein Grund Pflicht, er steht dann auf der Personenkarte. Die 4 Formulare (Papier) und das Foto stehen dann bei den Unterlagen. Mit „Praktikum: Ja“ erscheint die Person auch in der Volo-App.'],
-    mehr: ['Mein Gerät und Mehr', 'Unter „Mehr“ → „Mein Gerät“ schaltest du Benachrichtigungen ein, wählst die Schriftgröße und änderst die PIN. Der Punkt oben im roten Kopf zeigt den Abgleich (grün = aktuell); antippen gleicht sofort ab. Ohne Internet speichert die App alles und schickt es später. Nur der Admin sieht Team, Verbindungen, Erinnerungen und den Testmodus.'],
+    mehr: ['Mein Gerät und Mehr', 'Unter „Mehr“ → „Mein Gerät“ schaltest du Benachrichtigungen ein, wählst die Schriftgröße und änderst die PIN. Der Punkt oben im roten Kopf zeigt den Abgleich (grün = aktuell); antippen gleicht sofort ab. Ohne Internet speichert die App alles und schickt es später. Nur der Admin sieht Team, Verbindungen, Erinnerungen (dort auch Treffpunkt und Hinweis für die WhatsApp-Texte zum Schnupperdienst) und den Testmodus.'],
   };
-  const KAPITEL_FUER = { leute: ['leute'], person: ['person', 'erinnern', 'foto', 'bezirk', 'community', 'ende'], dienst: ['dienst'], neu: ['neu'], mehr: ['mehr'] };
+  const KAPITEL_FUER = { leute: ['leute'], person: ['person', 'erinnern', 'foto', 'ankuendigen', 'bezirk', 'community', 'ende'], dienst: ['dienst', 'ankuendigen'], neu: ['neu'], mehr: ['mehr'] };
   const KURZ = [
     ['Neue Person', 'Nach dem Erstgespräch am Tablet steht die Person von selbst in „Meine Leute“ (gelb). Du bekommst eine Benachrichtigung.'],
     ['Unterlagen', 'Person antippen → bei „2 · Unterlagen“ jedes Dokument antippen, sobald du es hast. Fehlt etwas: „Per WhatsApp erinnern“.'],
-    ['Schnupperdienste', 'Bei „3“ Datum und Tag oder Nacht wählen → Speichern. Höchstens 2, bis alles da ist. Danach „War da“ antippen.'],
+    ['Schnupperdienste', 'Bei „3“ Datum und Tag oder Nacht wählen → Speichern → „Per WhatsApp ankündigen“. Am Tag davor: „Per WhatsApp erinnern“. Höchstens 2, bis alles da ist. Danach „War da“ antippen.'],
     ['Alles da → Bezirk', 'Wird die Person grün: alles gemeinsam aus deinem RK-Postfach an den Bezirk schicken, dann „Ja, heute weitergeleitet“.'],
     ['Community', 'Erst wenn alles weitergeleitet ist: Person in die WhatsApp-Community aufnehmen → „In Community aufgenommen“. Fertig!'],
     ['Kein Interesse', 'Ganz unten „Kein Interesse mehr“ mit Grund.'],
@@ -1064,6 +1164,13 @@
         const frage2 = m.art === 'doku' ? 'Seit wann ist „' + d.Name + '“ da?' : m.art === 'weiter' ? 'Wann an den Bezirk weitergeleitet?' : 'Wann in die WhatsApp-Community aufgenommen?';
         return fenster(titel, '<form data-form="datum" style="display:flex;flex-direction:column;gap:0.75rem"><div class="klein">' + esc(frage2) + '</div>' + feld('Datum', 'datum', String(wert || '').slice(0, 10), 'date', 'max="' + heute() + '"') +
           '<button class="knopf haupt breit" type="submit">Speichern</button><button type="button" class="dezent loeschen-link" data-act="datum-weg">' + (m.art === 'doku' ? 'Doch nicht da – entfernen' : 'Zurücknehmen') + '</button></form>');
+      }
+      case 'dienst-vermerk': {
+        const f = fw(m.id), s = f && dienst(f, m.nr); if (!s) return '';
+        const ang = m.art === 'ang', am = ang ? s.Angekuendigt_am : s.Erinnert_am;
+        return fenster(ang ? 'Angekündigt' : 'Erinnert', '<div class="klein">' + esc(s.Nr + '. Schnupperdienst · ' + langTag(s.Datum) + ' · ' + s.Art + ' ' + s.Von + '–' + s.Bis + ' · ' + (ang ? 'angekündigt' : 'erinnert') + ' am ' + kurz(am)) + '</div>' +
+          (telefonWa(f.Telefon) ? '<button class="knopf gruen breit" data-act="' + (ang ? 'ankuendigen' : 'dienst-erinnern') + '" data-id="' + esc(f.ID) + '" data-nr="' + esc(s.Nr) + '">' + ICON.wa + (ang ? 'Nochmal ankündigen' : 'Nochmal erinnern') + '</button>' : '') +
+          '<button class="dezent loeschen-link" data-act="dienst-vermerk-weg">Zurücknehmen (doch nicht ' + (ang ? 'angekündigt' : 'erinnert') + ')</button>');
       }
       case 'foto-wahl': return fenster('Foto', '<div class="klein">Das Foto wurde am Tablet nicht gemacht.</div><button class="knopf haupt breit" data-act="foto" data-id="' + esc(m.id) + '">Foto mit dem Handy machen</button><button class="knopf breit" data-act="foto-nur-haken" data-id="' + esc(m.id) + '">Foto kam anders (z. B. per Mail) – nur abhaken</button>');
       case 'ende': return fenster('Kein Interesse mehr', '<form data-form="ende" style="display:flex;flex-direction:column;gap:0.75rem"><div class="klein">' + esc(name(fw(m.id))) + ' bleibt in der Liste (unter „Abgeschlossen“) und lässt sich jederzeit wieder aufnehmen.' + (fw(m.id).Praktikum === 'ja' ? ' Die Volo-App fragt, ob sie dort auch ausscheidet.' : '') + '</div>' +
@@ -1143,6 +1250,17 @@
     'weiter-ja': (el) => setze(el.dataset.id, { Weitergeleitet_am: heute(), Weitergeleitet_von: S.auth.ich.Name, Status: STATUS.weiter }, 'Weitergeleitet am ' + kurz(heute())),
     'community-ja': (el) => { const f = fw(el.dataset.id); if (!communityFrei(f)) { toast('Nicht möglich: erst wenn alles da und weitergeleitet ist.'); return; } setze(f.ID, { Community_am: heute(), Community_von: S.auth.ich.Name, Status: STATUS.uebergeben }, f.Praktikum === 'ja' ? 'Übergeben – in der Volo-App „In Ausbildung“' : 'Abgeschlossen'); },
     ende: (el) => { S.modal = { typ: 'ende', id: el.dataset.id }; render(); },
+    // seit 0.4.0: Schnupperdienst ankündigen / am Vortag erinnern
+    ankuendigen: (el) => dienstWa(el, 'ang'),
+    'dienst-erinnern': (el) => dienstWa(el, 'erin'),
+    'dienst-vermerk': (el) => { S.modal = { typ: 'dienst-vermerk', id: el.dataset.id, nr: el.dataset.nr, art: el.dataset.art }; render(); },
+    'dienst-vermerk-weg': () => {
+      const m = S.modal, f = fw(m.id), s = f && dienst(f, m.nr); S.modal = null;
+      if (!s) { render(); return; }
+      const ang = m.art === 'ang';
+      const alt = { ID: s.ID, Freiwilliger_ID: s.Freiwilliger_ID, Angekuendigt_am: s.Angekuendigt_am || '', Angekuendigt_fuer: s.Angekuendigt_fuer || '', Erinnert_am: s.Erinnert_am || '' };
+      if (aendern('Schnupperdienste', Object.assign({ ID: s.ID, Freiwilliger_ID: s.Freiwilliger_ID }, ang ? { Angekuendigt_am: '', Angekuendigt_fuer: '' } : { Erinnert_am: '' }))) { render(); rueckgaengig(ang ? 'Ankündigung zurückgenommen.' : 'Erinnerung zurückgenommen.', [['Schnupperdienste', alt]]); }
+    },
     erinnern: (el) => {
       const f = fw(el.dataset.id), fe = f ? fehlt(f) : [];
       if (!f || !fe.length) return;
@@ -1177,7 +1295,10 @@
       if (!F.datum || !F.art) { F.fehler = 'Bitte Datum und Tag- oder Nachtdienst wählen.'; render(); return; }
       if (!/^\d{2}:\d{2}$/.test(F.von || '') || !/^\d{2}:\d{2}$/.test(F.bis || '')) { F.fehler = 'Bitte Von und Bis eintragen.'; render(); return; }
       const fid = F.fid, nr = F.nr, alt = dienst(fw(fid), nr);
-      aendern('Schnupperdienste', { ID: 'S-' + fid + '-' + nr, Freiwilliger_ID: fid, Nr: nr, Datum: F.datum, Art: F.art, Von: F.von, Bis: F.bis, Ausnahme: F.art === 'Tag' && !frei(F.datum) ? 'ja' : '', Erledigt: F.datum <= heute() ? F.war || '' : '' });
+      const row = { ID: 'S-' + fid + '-' + nr, Freiwilliger_ID: fid, Nr: nr, Datum: F.datum, Art: F.art, Von: F.von, Bis: F.bis, Ausnahme: F.art === 'Tag' && !frei(F.datum) ? 'ja' : '', Erledigt: F.datum <= heute() ? F.war || '' : '' };
+      // seit 0.4.0: Termin geändert → die Erinnerung vom Vortag gilt nicht mehr (die Ankündigung zeigt „nochmal ankündigen“)
+      if (alt && alt.Erinnert_am && dienstSig(alt) !== dienstSig(row)) row.Erinnert_am = '';
+      aendern('Schnupperdienste', row);
       S.form = null; location.hash = '#/person/' + encodeURIComponent(fid);
       toast(nr + '. Schnupperdienst gespeichert', 'Rückgängig', () => { if (alt) aendern('Schnupperdienste', Object.assign({}, alt)); else aendern('Schnupperdienste', { ID: 'S-' + fid + '-' + nr, Freiwilliger_ID: fid }, 'delete'); render(); });
     },
@@ -1253,7 +1374,8 @@
     },
     'einst-push': (fd) => {
       const regeln = {}; PUSH_THEMEN.forEach((t) => { regeln[t[0]] = fd.getAll(t[0]); });
-      api({ action: 'einstellungen_setzen', key: S.auth.key, werte: { Erinnerung_Uhrzeit: fd.get('Erinnerung_Uhrzeit'), Push_Regeln: JSON.stringify(regeln) } })
+      const ort = String(fd.get('WA_Treffpunkt') || '').replace(/\s+/g, ' ').trim(), hin = String(fd.get('WA_Hinweis') || '').replace(/\s+/g, ' ').trim();
+      api({ action: 'einstellungen_setzen', key: S.auth.key, werte: { Erinnerung_Uhrzeit: fd.get('Erinnerung_Uhrzeit'), Push_Regeln: JSON.stringify(regeln), WA_Treffpunkt: ort, WA_Hinweis: hin === WA_HINWEIS ? '' : hin } })
         .then((r) => { toast(r.ok ? 'Gespeichert.' : 'Nicht möglich: ' + r.fehler); if (r.ok) abgleich(); }).catch(() => toast('Dafür braucht es Internet.'));
       return false;
     },
@@ -1289,6 +1411,7 @@
     render();
   });
   $app.addEventListener('input', (e) => {
+    if (e.target.id === 'wa-ort' || e.target.id === 'wa-hin') { waVorschauNeu(); return; }
     if (e.target.id === 'tel-nr') { const v = document.getElementById('tel-vorschau'); if (v) v.textContent = telVorschau(document.getElementById('tel-land').value, e.target.value); }
   });
   $app.addEventListener('change', (e) => {
@@ -1315,6 +1438,7 @@
     if (navStapel.length > 30) navStapel.splice(0, navStapel.length - 30);
     render();
     window.scrollTo(0, zurueck || /^#?\/?(leute)?$/.test(neu.replace(/^#/, '')) ? scrollStand[neu] || 0 : 0);
+    zuTeil();
     fotosLaden();
   });
   // seit 0.3.0: sichtbares Antippen wie in der Volo-App – Element wird kurz dunkler und etwas kleiner
@@ -1336,6 +1460,12 @@
     if (S.auth && S.entsperrt && versteckt && Date.now() - versteckt > 10 * 60 * 1000) { S.entsperrt = false; S.pinAendern = null; S.pinEingabe = ''; sessionStorage.removeItem('fwko.offen'); render(); return; }
     if (S.auth && S.entsperrt) abgleich();
   });
+  // seit 0.4.0: #/person/<ID>/dienste (aus der Benachrichtigung „Schnupperdienst morgen“) → gleich zu den Schnupperdiensten
+  function zuTeil() {
+    const r = route(); if (r[0] !== 'person' || r[2] !== 'dienste') return;
+    const el = document.getElementById('dienste'), k = document.querySelector('.kopf');
+    if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - (k ? k.offsetHeight : 0) - 8);
+  }
   function schriftSetzen(s) { document.documentElement.classList.remove('schrift-2', 'schrift-3'); if (s > 1) document.documentElement.classList.add('schrift-' + s); }
 
   // ── Start ───────────────────────────────────────────────────
@@ -1355,7 +1485,7 @@
     S.fotos = lade('fwko.fotos', {}) || {};
     S.entsperrt = sessionStorage.getItem('fwko.offen') === '1';
     if (S.auth) aufbauen();
-    render();
+    render(); zuTeil();
     if (S.auth && S.entsperrt) { abgleich(); neuInVersion(); }
     setInterval(() => { if (S.auth && S.entsperrt && !document.hidden) abgleich(); }, 30000);
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

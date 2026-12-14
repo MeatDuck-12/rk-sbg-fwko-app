@@ -598,3 +598,20 @@ svg.sym-gruen { color: var(--gruen); } svg.sym-blau { color: var(--blau); }
 .wa-vorschau { background: var(--gruen-hell); color: #1D3B26; border-radius: 0.75rem; padding: 0.6rem 0.75rem; font-size: 0.9rem; line-height: 1.4; overflow-wrap: anywhere; }
 /* Gesperrter Knopf (Community erst, wenn alles da und weitergeleitet) */
 .knopf.gesperrt, .knopf.gesperrt:disabled { background: var(--grau-hell); border: 1.5px dashed #B5B5B5; color: #6B6B6B; cursor: not-allowed; }
+
+/* ══ FWKO-App 0.4.0: Schnupperdienst per WhatsApp ankündigen und am Vortag erinnern ══ */
+.dienst-karte { background: var(--weiss); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+.dienst-karte > .zeile-karte { border-radius: 0; }
+.dienst-box { border-top: 1px solid #EEEEEE; padding: 0.7rem 0.875rem 0.875rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.dienst-box.offen { background: #FFFBEF; box-shadow: inset 3px 0 0 #E2B33C; }
+.dienst-box.morgen { background: #FFF4D6; box-shadow: inset 3px 0 0 #D99A00; }
+.vermerk-zeile { display: flex; align-items: center; gap: 0.5rem; width: 100%; background: none; border: 0; border-top: 1px solid #EEEEEE; padding: 0.55rem 0.875rem; min-height: 3rem; text-align: left; font: inherit; color: var(--gruen); font-weight: 700; cursor: pointer; }
+.vermerk-zeile .klein { font-weight: 500; }
+.vermerk-zeile svg { flex: none; width: 1.1rem; height: 1.1rem; opacity: 0.6; }
+.karte.morgen-dienst { border: 2px solid #D99A00; }
+.karte.morgen-dienst.erinnert { border-color: var(--gruen); background: var(--gruen-hell); }
+.morgen-kopf { text-decoration: none; color: var(--tinte); min-height: 2.75rem; }
+.morgen-kopf .avatar { width: 2.4rem; height: 2.4rem; font-size: 0.82rem; }
+.morgen-kopf .pfeil { color: #999; font-size: 1.4rem; flex: none; }
+.morgen-titel { font-size: 1.05rem; color: #7A4E00; overflow-wrap: normal; }
+.karte.morgen-dienst.erinnert .morgen-titel { color: var(--gruen); }
