@@ -6,8 +6,14 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.4.0';
+  const APP_VERSION = '0.5.0';
   const VERSIONEN = [
+    { v: '0.5.0', datum: '2026-12-14', punkte: [
+      'Neue Leiste unten: „Meine Leute“ und „Mehr“ sind immer nur einen Tipp entfernt. Die rote Zahl zeigt, wie viele Personen gerade etwas von dir brauchen.',
+      'Die ganze Anleitung ist neu: 6 Kapitel entlang des Ablaufs, mit Suche. Das „?“ zeigt das passende Kapitel.',
+      'Neuer Schritt 6 „Steckbrief in die Gruppe“: Hat die Person beim Erstgespräch Ja zum Steckbrief gesagt, schickst du ihn nach der Community mit „Steckbrief teilen“ in die WhatsApp-Gruppe. Erst dann ist sie fertig.',
+      '„Ohne Steckbrief abschließen“, falls die Person doch nicht vorgestellt werden möchte. Ist der Steckbrief offen, erinnert dich die App am Tag nach der Community und dann alle 3 Tage.',
+      'Der Steckbrief entsteht vorerst nur im Testmodus.'] },
     { v: '0.4.0', datum: '2026-12-14', punkte: [
       'Schnupperdienst per WhatsApp ankündigen: Unter jedem geplanten Dienst öffnet ein Knopf WhatsApp mit fertigem Text – Datum, Tag oder Nacht, Uhrzeit, Treffpunkt und Kleidung. Danach steht dort „Angekündigt am …“.',
       'Termin nach dem Ankündigen geändert? Ein gelber Hinweis erinnert dich, nochmal anzukündigen.',
@@ -39,12 +45,12 @@
   const GRUENDE = ['Kein Interesse', 'Zeitmangel', 'Umzug', 'Sonstiges'];
   const GRUENDE_HAND = ['Tablet war nicht verfügbar', 'Erstgespräch außerhalb der Ortsstelle', 'Nachtrag: vor Start der App aufgenommen', 'Sonstiges'];
   const STATUS = { aufnahme: 'In Aufnahme', weiter: 'Weitergeleitet', uebergeben: 'Übergeben', beendet: 'Beendet' };
-  const DATUM_FELDER = ['Erstgespraech_am', 'Manuell_am', 'Weitergeleitet_am', 'Community_am', 'Ende_am', 'Erledigt_am', 'Datum', 'Foto_am', 'Erinnert_am', 'Angekuendigt_am'];
+  const DATUM_FELDER = ['Erstgespraech_am', 'Manuell_am', 'Weitergeleitet_am', 'Community_am', 'Ende_am', 'Erledigt_am', 'Datum', 'Foto_am', 'Erinnert_am', 'Angekuendigt_am', 'Steckbrief_am'];
   const $app = document.getElementById('app');
   const S = {
     server: null, daten: null, idx: null, queue: [], fehlerOps: [], auth: null, online: navigator.onLine,
     syncing: false, letzterSync: null, syncFehler: '', entsperrt: false, modal: null, toastText: '',
-    pinEingabe: '', pinErst: '', pinFehler: 0, einladung: '', filter: 'offen', form: null, fotos: {}, gross: {}, testWeg: {},
+    pinEingabe: '', pinErst: '', pinFehler: 0, einladung: '', filter: 'offen', form: null, fotos: {}, gross: {}, testWeg: {}, sb: {}, anlSuche: '',
   };
   const TOAST_HINWEIS = /^(Es gibt schon|Telefonnummer|Bei „Anderes|Den Namen|Nicht möglich|Keine |Kein |Bitte |Falsche|Die PINs|Höchstens|Dafür braucht|Für |Deine Rolle|Dieses Gerät|Dieses Handy|Speicher|Das Foto|Zu viele|Mindestens|Ungültig|Das darf)/;
 
@@ -163,6 +169,10 @@
     tel: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1F4E8C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
     schloss: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
     stift: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+    // seit 0.5.0: Leiste unten, Suche, Teilen
+    leute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.3c2.4.2 4.2 1.8 5 4.7"/></svg>',
+    lupe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+    teilen: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4"/></svg>',
   };
 
   // ── Daten: Server-Stand + Warteschlange (wie Volo-App) ─────
@@ -479,6 +489,7 @@
   function statusInfo(f) {
     const fe = fehlt(f), n = pflicht(f).length;
     if (f.Status === STATUS.beendet) return { t: 'Kein Interesse mehr', k: 'Beendet', cls: 'st-grau', grp: 'fertig', ord: 9 };
+    if (f.Community_am && steckbriefOffen(f)) return { t: 'In Community · Steckbrief offen', k: 'Steckbrief', cls: 'st-lila', grp: 'offen', ord: 3 };
     if (f.Status === STATUS.uebergeben || f.Community_am) return { t: 'Abgeschlossen', k: 'Fertig', cls: 'st-grau', grp: 'fertig', ord: 8 };
     if (f.Weitergeleitet_am) return { t: 'Weitergeleitet · Community offen', k: 'Community', cls: 'st-blau', grp: 'offen', ord: 2 };
     if (!fe.length) return { t: 'Alles da · weiterleiten', k: 'Alles da', cls: 'st-gruen', grp: 'offen', ord: 0 };
@@ -491,7 +502,8 @@
     const fe = fehlt(f);
     let info;
     if (f.Status === STATUS.beendet) info = 'Beendet am ' + kurz(f.Ende_am) + (f.Ende_Grund ? ' · ' + f.Ende_Grund : '');
-    else if (f.Status === STATUS.uebergeben || f.Community_am) info = 'Übergeben am ' + kurz(f.Community_am);
+    else if (f.Community_am && steckbriefOffen(f)) info = 'In Community am ' + kurz(f.Community_am) + ' · Steckbrief in die Gruppe schicken';
+    else if (f.Status === STATUS.uebergeben || f.Community_am) info = 'Übergeben am ' + kurz(f.Steckbrief_am > f.Community_am ? f.Steckbrief_am : f.Community_am);
     else if (f.Weitergeleitet_am) info = 'Weitergeleitet am ' + kurz(f.Weitergeleitet_am);
     else if (!fe.length) { const s = alleDaSeit(f); info = 'Alles da seit ' + kurz(s) + ' (' + tageText(tageSeit(s)) + ')'; }
     else info = 'Fehlt: ' + fe.map((d) => d.Name).join(', ') + (f.Erinnert_am ? ' · erinnert am ' + kurz(f.Erinnert_am) : ' · Erstgespräch vor ' + tageText(tageSeit(f.Erstgespraech_am)));
@@ -592,10 +604,26 @@
       '<div class="titel">' + (unter ? '<div class="unter">' + esc(unter) + '</div>' : '') + '<h1>' + esc(titel) + '</h1>' +
       '<button class="syncpunkt" data-act="abgleich" id="syncstatus">' + statusHtml() + '</button></div>' +
       '<button class="knopf-rund" data-act="hilfe" data-bereich="' + esc(opts.hilfe || 'leute') + '" aria-label="Hilfe">?</button>' +
-      (opts.mehr ? '<a class="knopf-rund" href="#/mehr" aria-label="Mehr">' + ICON.menue + '</a>' : '') +
       '</header>' + (testmodus() ? '<div class="testband" role="note">Testmodus · nur auf diesem Handy · Testpersonen sichtbar</div>' : '');
   }
   function pill(cls, text) { return '<span class="pill ' + cls + '">' + esc(text) + '</span>'; }
+  // seit 0.5.0: Leiste unten wie in der Volo-App. Zahl an „Meine Leute“ = Personen, die gerade etwas brauchen
+  function leiste(aktiv) {
+    const n = S.daten ? D().Freiwillige.filter((f) => sichtbar(f) && braucht(f)).length : 0;
+    const e = (z, ic, label, badge) => '<a href="#/' + z + '" class="' + (aktiv === z ? 'an' : '') + '"' + (aktiv === z ? ' aria-current="page"' : '') + ' data-leiste="' + z + '"><span class="sym">' + ic +
+      (badge ? '<span class="badge" aria-label="' + badge + ' brauchen dich">' + badge + '</span>' : '') + '</span><span class="l-text">' + label + '</span></a>';
+    return '<nav class="leiste leiste-zwei" aria-label="Hauptnavigation">' + e('leute', ICON.leute, 'Meine Leute', n || '') + e('mehr', ICON.menue, 'Mehr') + '</nav>';
+  }
+  // Braucht diese Person gerade etwas? Rückfrage aus der Volo-App, bereit für den Bezirk, Steckbrief offen,
+  // Schnupperdienst morgen (noch nicht erinnert) oder ein vergangener Dienst ohne „War da“/„Nicht gekommen“
+  function braucht(f) {
+    const a = andere(f);
+    if (a && !a.antwort) return true;
+    if (f.Status === STATUS.beendet) return false;
+    if (f.Community_am) return steckbriefOffen(f);
+    if (!f.Weitergeleitet_am && !fehlt(f).length) return true;
+    return [1, 2].some((n) => { const s = dienst(f, n); if (!s || s.Erledigt) return false; const d = String(s.Datum).slice(0, 10); return d < heute() || (dienstMorgen(s) && !s.Erinnert_am); });
+  }
 
   function render() {
     if (!apiUrl() || /HIER_WEB_APP_URL/.test(apiUrl())) { $app.innerHTML = '<div class="anmelden"><h1>Fast fertig</h1><p>In <b>config.js</b> fehlt noch die Web-App-URL aus Apps Script.</p></div>'; return; }
@@ -624,7 +652,9 @@
       html = kopf('Fehler', '', { zurueck: '#/leute' }) + '<main class="inhalt"><div class="karte">Diese Ansicht konnte nicht geladen werden: ' + esc(e.message) + '</div><a class="knopf" href="#/leute">Zu „Meine Leute“</a></main>';
       if (window.console) console.error(e);
     }
-    $app.innerHTML = html + (S.modal ? fensterHtml() : '');
+    // seit 0.5.0: Leiste unten auf allen Seiten (Meine Leute / Mehr)
+    const mehrSeiten = ['mehr', 'geraet', 'team', 'verbindungen', 'erinnerungen', 'anleitung', 'kurzanleitung', 'versionen'];
+    $app.innerHTML = html + leiste(mehrSeiten.indexOf(r[0]) >= 0 ? 'mehr' : 'leute') + (S.modal ? fensterHtml() : '');
     scrollSperre(!!S.modal);
   }
   function scrollSperre(an) {
@@ -828,16 +858,79 @@
     // 5 · WhatsApp-Community
     h += '<div class="abschnitt">5 · WhatsApp-Community</div>';
     if (f.Community_am) h += '<button class="zeile-karte" data-act="datum" data-art="community" data-id="' + esc(f.ID) + '">' + ICON.haken.replace('<svg', '<svg class="sym-gruen"') + '<span class="wachsen spalte"><b>In Community aufgenommen am ' + esc(kurz(f.Community_am)) + '</b>' +
-      '<span class="klein">' + (f.Praktikum === 'ja' ? 'Übergeben ans Volo-Team · in der Volo-App jetzt „In Ausbildung“' : 'Abgeschlossen') + (f.Community_von && /Volo-App/.test(f.Community_von) ? ' · abgehakt in der Volo-App' : '') + '</span></span>' + ICON.stift + '</button>';
-    else if (!beendet && communityFrei(f)) h += '<div class="karte"><span>Letzter Schritt: in die WhatsApp-Community aufnehmen. Damit ist die Person übergeben.</span><button class="knopf haupt" data-act="community-ja" data-id="' + esc(f.ID) + '">In Community aufgenommen</button></div>';
+      '<span class="klein">' + (f.Praktikum === 'ja' ? 'Übergeben ans Volo-Team · in der Volo-App jetzt „In Ausbildung“' : steckbriefOffen(f) ? 'Noch offen: Steckbrief in die Gruppe' : 'Abgeschlossen') + (f.Community_von && /Volo-App/.test(f.Community_von) ? ' · abgehakt in der Volo-App' : '') + '</span></span>' + ICON.stift + '</button>';
+    else if (!beendet && communityFrei(f)) h += '<div class="karte"><span>' + (steckbriefDa(f) ? 'In die WhatsApp-Community aufnehmen. Danach noch: Steckbrief in die Gruppe (Schritt 6).' : 'Letzter Schritt: in die WhatsApp-Community aufnehmen. Damit ist die Person übergeben.') + '</span><button class="knopf haupt" data-act="community-ja" data-id="' + esc(f.ID) + '">In Community aufgenommen</button></div>';
     else if (!beendet) h += '<div class="karte"><span class="klein">Erst möglich, wenn ' + (alleDa ? 'alles an den Bezirk weitergeleitet ist.' : 'alle Unterlagen da sind und alles an den Bezirk weitergeleitet ist.') + '</span>' +
       '<button class="knopf gesperrt" disabled aria-disabled="true">' + ICON.schloss + 'In Community aufgenommen</button></div>';
     else h += '<div class="karte eng"><span class="klein">–</span></div>';
+    // 6 · Steckbrief (seit 0.5.0, nur wenn die Person am Tablet zugestimmt hat)
+    if (steckbriefDa(f) && !beendet) h += '<div class="abschnitt" id="steckbrief">6 · Steckbrief in die Gruppe</div>' + steckbriefKarte(f);
     if (!beendet && !f.Community_am) h += '<button class="dezent loeschen-link" data-act="ende" data-id="' + esc(f.ID) + '">Kein Interesse mehr</button>';
     if (f.Test === 'ja') h += '<button class="dezent loeschen-link" data-act="test-loeschen" data-id="' + esc(f.ID) + '">Testperson löschen (auch in der Volo-App, samt Foto)</button>';
     else h += '<button class="dezent loeschen-link klein-link" data-act="fehleintrag" data-id="' + esc(f.ID) + '">Fehleintrag löschen (doppelt oder vertippt)</button>';
     if (f.Geaendert_am) h += '<div class="klein mitte">Zuletzt geändert ' + esc(zeitstempel(f.Geaendert_am)) + (f.Geaendert_von ? ' von ' + esc(f.Geaendert_von) : '') + '</div>';
     return h + '</main>';
+  }
+
+  // ── seit 0.5.0: Steckbrief in die WhatsApp-Gruppe ──────────
+  // Die Doks-App legt den Steckbrief (nur mit Zustimmung) für die FWKO ab. Nach der Community teilen, dann „Ja, geschickt“.
+  // Die Kopie löscht die Schnittstelle nachts (geschickt, „ohne“ oder beendet); die Mail an den Admin bleibt.
+  function steckbriefDa(f) { return !!(f.Steckbrief_Datei || f.Steckbrief_am); }
+  function steckbriefOffen(f) { return !!(f.Steckbrief_Datei && !f.Steckbrief_am); }
+  function steckbriefKarte(f) {
+    if (f.Steckbrief_am) {
+      const ohne = f.Steckbrief_Art === 'ohne';
+      return '<button class="zeile-karte" data-act="sb-vermerk" data-id="' + esc(f.ID) + '">' + ICON.haken.replace('<svg', '<svg class="sym-gruen"') + '<span class="wachsen spalte"><b>' +
+        (ohne ? 'Ohne Steckbrief abgeschlossen am ' : 'In die Gruppe geschickt am ') + esc(kurz(f.Steckbrief_am)) + '</b><span class="klein">Abgeschlossen' +
+        (f.Steckbrief_Datei ? ' · die Kopie hier wird heute Nacht gelöscht' : ' · Steckbrief in der App gelöscht') + '</span></span>' + ICON.stift + '</button>';
+    }
+    if (!f.Community_am) return '<div class="karte"><span class="klein">Erst möglich, wenn die Person in der WhatsApp-Community ist.</span><button class="knopf gesperrt" disabled aria-disabled="true">' + ICON.schloss + 'Steckbrief teilen</button></div>';
+    const c = S.sb[f.ID];
+    if (!c && navigator.onLine) setTimeout(() => steckbriefLaden(f.ID), 0); // vorab holen: Teilen geht am Handy nur direkt nach dem Antippen
+    const bereit = c && c.datei;
+    return '<div class="karte sb-karte"><div class="zeile-mitte"><span class="sb-mini" aria-hidden="true"><i class="o"></i><i class="f"></i><i></i><i></i><i class="k"></i></span>' +
+      '<div class="wachsen"><b>Steckbrief liegt bereit</b><div class="klein">Vom Erstgespräch – ' + esc(f.Vorname) + ' hat am Tablet zugestimmt.' + (c && c.fehler ? ' <span class="text-rot">' + esc(c.fehler) + '</span>' : '') + '</div></div></div>' +
+      '<div class="knopfreihe"><button class="knopf gruen" data-act="sb-teilen" data-id="' + esc(f.ID) + '"' + (bereit ? '' : ' disabled') + '>' + ICON.teilen + (bereit ? 'Steckbrief teilen' : c && c.fehler ? 'Nicht geladen' : 'Wird geladen …') + '</button>' +
+      '<button class="knopf klein-k" data-act="sb-ansehen" data-id="' + esc(f.ID) + '"' + (bereit ? '' : ' disabled') + '>Ansehen</button></div>' +
+      (c && c.fehler ? '<button class="knopf" data-act="sb-neu" data-id="' + esc(f.ID) + '">Nochmal laden</button>' : '') +
+      '<div class="klein">Teilen → WhatsApp → eure Gruppe wählen. Danach fragt die App, ob er angekommen ist.</div>' +
+      '<button class="dezent loeschen-link" data-act="sb-ohne" data-id="' + esc(f.ID) + '">Ohne Steckbrief abschließen</button></div>';
+  }
+  async function steckbriefLaden(fid) {
+    if (S.sb[fid] && (S.sb[fid].laedt || S.sb[fid].datei)) return S.sb[fid];
+    S.sb[fid] = { laedt: true };
+    try {
+      const r = await apiGeduldig({ action: 'steckbrief', key: S.auth.key, fid: fid });
+      if (!r || !r.ok) throw new Error((r && r.fehler) || 'Nicht möglich');
+      const bytes = Uint8Array.from(atob(r.b64), (x) => x.charCodeAt(0));
+      S.sb[fid] = { datei: new File([bytes], r.name || 'Steckbrief.pdf', { type: 'application/pdf' }) };
+    } catch (e) { S.sb[fid] = { fehler: navigator.onLine ? String(e.message || e) : 'Dafür braucht es Internet.' }; }
+    if (route()[0] === 'person') sanftRendern();
+    return S.sb[fid];
+  }
+  async function steckbriefTeilen(fid) {
+    const f = fw(fid), c = S.sb[fid];
+    if (!f || !c || !c.datei) return;
+    const daten = { files: [c.datei], title: 'Steckbrief ' + f.Vorname };
+    if (navigator.canShare && navigator.canShare(daten)) {
+      try { await navigator.share(daten); }
+      catch (e) {
+        if (e && e.name === 'AbortError') return; // abgebrochen
+        toast('Teilen ging nicht direkt – die Datei wird gespeichert.');
+        steckbriefSpeichern(c.datei);
+      }
+    } else { steckbriefSpeichern(c.datei); toast('Gespeichert (Downloads). In WhatsApp in der Gruppe: Büroklammer → Dokument → Steckbrief.', null, null, 'hinweis'); }
+    S.modal = { typ: 'sb-frage', id: fid }; render();
+  }
+  function steckbriefSpeichern(datei) {
+    const url = URL.createObjectURL(datei), a = document.createElement('a');
+    a.href = url; a.download = datei.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  function steckbriefFertig(fid, art) {
+    const f = fw(fid); if (!f) return;
+    setze(fid, { Steckbrief_am: heute(), Steckbrief_von: S.auth.ich.Name, Steckbrief_Art: art, Status: STATUS.uebergeben },
+      art === 'ohne' ? f.Vorname + ': ohne Steckbrief abgeschlossen' : f.Vorname + ' ist fertig – Steckbrief in der Gruppe');
   }
 
   // seit 0.3.0: WhatsApp-Community erst, wenn alles da und weitergeleitet ist (die Schnittstelle prüft dasselbe)
@@ -992,7 +1085,7 @@
   }
   function seiteMehr() {
     let h = kopf('Mehr', S.auth.ich.Name + ' · ' + S.auth.ich.Rolle, { zurueck: '#/leute', hilfe: 'mehr' }) + '<main class="inhalt">';
-    h += '<div class="karte menue">' + eintrag('#/anleitung', 'Hilfe und Anleitung', 'Kurzanleitung, ganze Anleitung, Versionen') + eintrag('#/geraet', 'Mein Gerät', 'Benachrichtigungen, Schrift, PIN') + '</div>';
+    h += '<div class="karte menue">' + eintrag('#/anleitung', 'Hilfe und Anleitung', '6 Kapitel mit Suche, Kurzanleitung, Versionen') + eintrag('#/geraet', 'Mein Gerät', 'Benachrichtigungen, Schrift, PIN') + '</div>';
     if (istAdmin()) {
       const t = testmodus();
       h += '<div class="abschnitt">Nur Admin</div><div class="karte menue">' + eintrag('#/team', 'Team', 'Admin, FWKO – einladen und verwalten') + eintrag('#/verbindungen', 'Verbindungen', 'Doks-App, Volo-App') + eintrag('#/erinnerungen', 'Erinnerungen', 'Wer bekommt welche Benachrichtigung') +
@@ -1058,7 +1151,8 @@
   }
   const PUSH_THEMEN = [['erstgespraech', 'Neu aus dem Erstgespräch', 'sofort, wenn das Tablet eine Person meldet (Testpersonen nur an den Admin)'], ['bezirk', 'Schon an den Bezirk geschickt?', 'am Tag nach „alles da“, dann alle 3 Tage'],
     ['dienste', 'Schnupperdienste', 'am Vortag mit „Per WhatsApp erinnern“; „stattgefunden?“ am Tag danach, dann montags'], ['unterlagen', 'Unterlagen fehlen noch', 'montags gesammelt'],
-    ['erinnern', 'Nochmal an Unterlagen erinnern?', '7 Tage nach „Per WhatsApp erinnern“, wenn noch etwas fehlt – dann wieder alle 7 Tage']];
+    ['erinnern', 'Nochmal an Unterlagen erinnern?', '7 Tage nach „Per WhatsApp erinnern“, wenn noch etwas fehlt – dann wieder alle 7 Tage'],
+    ['steckbrief', 'Steckbrief noch in die Gruppe schicken?', 'am Tag nach der Community, dann alle 3 Tage (Testpersonen nur an den Admin)']];
   const PUSH_ROLLEN = ['Admin', 'FWKO'];
   function pushRegeln() {
     let r = {}; try { r = JSON.parse(einstellung('Push_Regeln', '{}')) || {}; } catch (e) { r = {}; }
@@ -1094,42 +1188,96 @@
   }
 
   // ── Hilfe, Anleitung, Kurzanleitung, Versionen ──────────────
-  const KAPITEL = {
-    leute: ['Meine Leute', 'Hier steht jede Person aus dem Erstgespräch und jede, die du selbst anlegst. Die Farbe zeigt den Stand: Gelb – Unterlagen fehlen noch. Grün – alles da, an den Bezirk weiterleiten. Blau – weitergeleitet, noch in die WhatsApp-Community aufnehmen. Abgeschlossene findest du unter „Zeigen“. Ganz oben stehen Rückfragen aus der Volo-App und am Tag vor einem Schnupperdienst die Karte „Morgen Schnupperdienst“ mit „Per WhatsApp erinnern“.'],
-    person: ['Unterlagen', 'Die 4 Formulare und das Foto vom Tablet kommen automatisch in dein RK-Postfach. Was die Person nachreicht, tippst du an, sobald du es hast – das heutige Datum wird eingetragen. Nochmal antippen: Datum ändern oder „Doch nicht da – entfernen“. „Foto“ steht nur dabei, wenn es am Tablet nicht gemacht wurde.'],
-    erinnern: ['An Unterlagen erinnern', 'Fehlt noch etwas, steht unter den Unterlagen „Per WhatsApp erinnern“. WhatsApp öffnet sich mit fertigem Text, was noch fehlt – du drückst nur noch Senden. Die App merkt sich „erinnert am …“ und erinnert dich nach 7 Tagen, falls dann noch etwas fehlt. Ohne Handynummer: zuerst oben bei den Angaben (Stift) eintragen.'],
-    foto: ['Foto', 'Das Foto vom Tablet erscheint als kleines Bild bei der Person. Antippen vergrößert es. Fehlt es, tippst du auf „Foto machen“ und fotografierst die Person mit dem Handy (Hochformat, Kopf und Schultern). Das Foto wird nur einmal gespeichert und gelöscht, sobald die Person überall fertig ist.'],
-    dienst: ['Schnupperdienste', 'Bis alle Unterlagen da sind, sind höchstens 2 Dienste erlaubt. Datum wählen, Tag oder Nacht antippen – die Zeit wird vorgeschlagen und lässt sich ändern. Nacht: 19–06 Uhr, vor Samstag, Sonntag oder Feiertag 19–08 Uhr. Tag: 08–19 Uhr, unter der Woche nur als Ausnahme. Nach dem Dienst antippen: „War da“ oder „Nicht gekommen“.'],
-    ankuendigen: ['Schnupperdienst ankündigen und erinnern', 'Unter jedem geplanten Schnupperdienst steht „Per WhatsApp ankündigen“: WhatsApp öffnet sich mit fertigem Text – Datum, Tag oder Nacht, Uhrzeit, Treffpunkt und Kleidung. Du drückst nur noch Senden. Danach steht „Angekündigt am …“; antippen: nochmal ankündigen oder zurücknehmen. Änderst du den Termin danach, erinnert dich ein gelber Hinweis, nochmal anzukündigen. Am Tag vor dem Dienst bekommst du eine Benachrichtigung, und oben in „Meine Leute“ steht die Karte „Morgen Schnupperdienst“ mit „Per WhatsApp erinnern“. Die App verschickt nichts selbst.'],
-    bezirk: ['An den Bezirk', 'Sind alle Unterlagen da, schickst du alles gemeinsam aus deinem RK-Postfach an den Bezirk: 4 Formulare, Foto und das Nachgereichte. Danach „Ja, heute weitergeleitet“ antippen. Bis dahin erinnert dich die App am Tag danach und dann alle 3 Tage. Antippen von „Weitergeleitet am …“: Datum ändern oder zurücknehmen.'],
-    community: ['WhatsApp-Community', 'Zum Schluss nimmst du die Person in die WhatsApp-Community auf und hakst das hier ab. Das geht erst, wenn alle Unterlagen da sind und alles an den Bezirk weitergeleitet ist (vorher ist der Knopf grau mit Schloss – auch in der Volo-App). Damit ist sie übergeben. Praktikanten sind dann in der Volo-App „In Ausbildung“. Das Volo-Team kann das auch in der Volo-App abhaken – dann steht es hier auch.'],
-    ende: ['Kein Interesse mehr', 'Unten auf der Personenkarte: „Kein Interesse mehr“ mit Grund. Die Person bleibt erhalten und lässt sich jederzeit „Wieder aufnehmen“. Bei Praktikanten fragt die Volo-App, ob sie dort auch ausscheiden. Umgekehrt steht oben unter „Meine Leute“: „In der Volo-App beendet – auch hier beenden?“. Bei „Nein, bleibt“ zeigt ein oranges Kennzeichen, dass sie in der Volo-App beendet ist. Doppelt oder vertippt angelegt: „Fehleintrag löschen“ (mit Rückgängig). Testpersonen (Testmodus): „Testperson löschen“ entfernt sie ohne Rückfrage hier, in der Volo-App und samt Foto – 6 Sekunden lang gibt es „Rückgängig“.'],
-    neu: ['Person anlegen', 'Personen aus dem Erstgespräch kommen von selbst. Mit „+ Person“ legst du jemanden an, der nicht am Tablet war – dafür ist ein Grund Pflicht, er steht dann auf der Personenkarte. Die 4 Formulare (Papier) und das Foto stehen dann bei den Unterlagen. Mit „Praktikum: Ja“ erscheint die Person auch in der Volo-App.'],
-    mehr: ['Mein Gerät und Mehr', 'Unter „Mehr“ → „Mein Gerät“ schaltest du Benachrichtigungen ein, wählst die Schriftgröße und änderst die PIN. Der Punkt oben im roten Kopf zeigt den Abgleich (grün = aktuell); antippen gleicht sofort ab. Ohne Internet speichert die App alles und schickt es später. Nur der Admin sieht Team, Verbindungen, Erinnerungen (dort auch Treffpunkt und Hinweis für die WhatsApp-Texte zum Schnupperdienst) und den Testmodus.'],
-  };
-  const KAPITEL_FUER = { leute: ['leute'], person: ['person', 'erinnern', 'foto', 'ankuendigen', 'bezirk', 'community', 'ende'], dienst: ['dienst', 'ankuendigen'], neu: ['neu'], mehr: ['mehr'] };
+  // seit 0.5.0: ganze Anleitung wie in der Volo-App, 6 Kapitel entlang des Ablaufs (Entwurf Fassung 2, freigegeben 14.12.2026)
+  // [Titel, Untertitel (Kachel), Zeichen, Punkte]
+  const ANLEITUNG = [
+    ['Erste Schritte', 'Anmelden, Aufbau, Benachrichtigungen', '①', [
+      ['Anmelden', 'Du bekommst vom Admin einen Einladungslink (48 Stunden gültig, nur einmal verwendbar). Link am Handy öffnen, eine 4-stellige PIN zweimal eingeben – fertig. Ab dann öffnest du die App mit dieser PIN. Nach 10 Minuten im Hintergrund fragt sie wieder danach.'],
+      ['Installieren', 'Android (Chrome): Menü ⋮ → „App installieren“. iPhone (Safari): Teilen → „Zum Home-Bildschirm“. Am iPhone gehen Benachrichtigungen nur so.'],
+      ['Aufbau', 'Unten wechselst du zwischen „Meine Leute“ und „Mehr“. Die rote Zahl an „Meine Leute“ zeigt, wie viele Personen gerade etwas von dir brauchen. Oben rechts öffnet „?“ die Hilfe zur Seite, der Pfeil links führt zurück.'],
+      ['Benachrichtigungen', 'Mehr → Mein Gerät → „Benachrichtigungen einschalten“. Neue Personen aus dem Erstgespräch kommen sofort, Erinnerungen morgens – nur wenn etwas ansteht. Antippen führt direkt zur Person, wenn es nur um eine geht.'],
+      ['Ohne Internet', 'Der Punkt oben im roten Kopf zeigt den Abgleich: grün = aktuell, gelb = Änderungen warten, grau = offline. Ohne Internet speichert die App alles am Handy und schickt es später. Antippen gleicht sofort ab.']]],
+    ['Meine Leute', 'Liste, Farben, Personenkarte', '②', [
+      ['Die Liste', 'Jede Person aus dem Erstgespräch steht von selbst hier – eine Zeile mit Foto, Name und Stand rechts, darunter was als Nächstes ansteht. „Zeigen“ wechselt zwischen Offen, Abgeschlossen und Alle.'],
+      ['Farben', 'Gelb „2 von 4“: Unterlagen fehlen. Grün „Alles da“: an den Bezirk weiterleiten. Blau „Community“: noch in die WhatsApp-Community aufnehmen. Lila „Steckbrief“: noch in die Gruppe schicken. Grau: fertig oder beendet.'],
+      ['Kennzeichen', '„Volo“: macht ein Praktikum, steht auch in der Volo-App. „Test“: Testperson. Orange „in Volo beendet“: dort beendet, hier läuft sie weiter.'],
+      ['Ganz oben', 'Rückfragen aus der Volo-App, am Vortag „Morgen Schnupperdienst“ und die grüne Karte „… bereit für den Bezirk“.'],
+      ['Personenkarte', 'Person antippen: oben Foto, Stand und Angaben (antippen zum Ändern), „Anrufen“ und „WhatsApp“. Darunter die Schritte – Formulare, Unterlagen, Schnupperdienste, An den Bezirk, Community und, wenn es einen gibt, Steckbrief.'],
+      ['Person anlegen', '„+ Person“ nur für jemanden, der nicht am Tablet war. Der Grund ist Pflicht und steht danach auf der Karte. Die 4 Formulare (Papier) und das Foto stehen dann bei den Unterlagen. Mit „Praktikum: Ja“ erscheint die Person auch in der Volo-App.']]],
+    ['Unterlagen und Bezirk', 'Schritte 1, 2 und 4', '③', [
+      ['Formulare und Foto', 'Die 4 Formulare und das Foto vom Tablet kommen automatisch in dein RK-Postfach. Das Foto erscheint als kleines Bild bei der Person – antippen vergrößert es.'],
+      ['Abhaken', 'Was die Person nachreicht (Attest, Zeugnis, Strafregister, Ausweis), antippen, sobald du es hast – das heutige Datum wird eingetragen. Gleich danach gibt es „Rückgängig“. Nochmal antippen: Datum ändern oder „Doch nicht da – entfernen“.'],
+      ['Foto nachholen', 'Fehlt das Foto: „Foto mit dem Handy machen“ (Hochformat, Kopf und Schultern, braucht Internet) oder „Foto kam anders – nur abhaken“.'],
+      ['Per WhatsApp erinnern', 'Fehlt noch etwas, öffnet „Per WhatsApp erinnern“ WhatsApp mit fertigem Text – du drückst nur noch Senden. Nach 7 Tagen erinnert dich die App, falls noch etwas fehlt. Ohne Handynummer: zuerst oben bei den Angaben eintragen.'],
+      ['An den Bezirk', 'Ist alles da, wird die Person grün: alles gemeinsam aus deinem RK-Postfach an den Bezirk schicken (4 Formulare, Foto, Nachgereichtes), dann „Ja, heute weitergeleitet“. Bis dahin erinnert dich die App am Tag danach und dann alle 3 Tage. „Weitergeleitet am …“ antippen: Datum ändern oder zurücknehmen.']]],
+    ['Schnupperdienste', 'Schritt 3: eintragen, ankündigen', '④', [
+      ['Eintragen', '„+ eintragen“: Datum wählen, Tag oder Nacht antippen – die Zeit wird vorgeschlagen (Nacht 19–06, vor Samstag, Sonntag oder Feiertag 19–08; Tag 08–19, unter der Woche nur als Ausnahme). Speichern.'],
+      ['Höchstens 2', 'Bis alle Unterlagen da sind, sind höchstens 2 Dienste erlaubt. Danach plant die Dienstplanung weiter.'],
+      ['Ankündigen', '„Per WhatsApp ankündigen“ öffnet WhatsApp mit Datum, Uhrzeit, Treffpunkt und Kleidung. Danach steht „Angekündigt am …“. Termin danach geändert? Ein gelber Hinweis erinnert dich, nochmal anzukündigen.'],
+      ['Am Vortag', 'Am Tag davor kommt eine Benachrichtigung, oben in „Meine Leute“ steht „Morgen Schnupperdienst“ mit „Per WhatsApp erinnern“.'],
+      ['Danach', 'Dienst antippen: „War da“ oder „Nicht gekommen“. Bis dahin erinnert dich die App.']]],
+    ['Abschluss', 'Community, Steckbrief, Beenden', '⑤', [
+      ['WhatsApp-Community', 'Erst wenn alles da und weitergeleitet ist, wird der Knopf frei (vorher grau mit Schloss – auch in der Volo-App). Person aufnehmen, dann „In Community aufgenommen“. Praktikanten sind damit in der Volo-App „In Ausbildung“.'],
+      ['Steckbrief in die Gruppe', 'Hat die Person am Tablet Ja zum Steckbrief gesagt, folgt Schritt 6: „Steckbrief teilen“ → WhatsApp → eure Gruppe. Zurück in der App „Ja, geschickt“ – erst dann ist die Person fertig. Danach löscht die App ihre Kopie (die Mail an den Admin bleibt). Bis dahin erinnert dich die App am Tag nach der Community und dann alle 3 Tage. Vorerst nur im Testmodus.'],
+      ['Ohne Steckbrief', 'Will die Person doch nicht vorgestellt werden: „Ohne Steckbrief abschließen“. Der Steckbrief geht nicht in die Gruppe und wird gelöscht.'],
+      ['Kein Interesse mehr', 'Unten auf der Personenkarte, mit Grund. Die Person bleibt unter „Abgeschlossen“ und lässt sich wieder aufnehmen. Bei Praktikanten fragt die Volo-App mit – und umgekehrt fragt diese App, wenn jemand in der Volo-App beendet wurde („Ja, auch hier“ oder „Nein, bleibt“).'],
+      ['Löschen', '„Fehleintrag löschen“ nur für doppelt oder vertippt angelegte Personen, mit „Rückgängig“. Testpersonen: „Testperson löschen“ entfernt sie hier, in der Volo-App und samt Foto – 6 Sekunden lang gibt es „Rückgängig“.']]],
+    ['Hilfe und Admin', 'Häufige Fragen, Mein Gerät, Admin', '⑥', [
+      ['Person aus dem Erstgespräch fehlt', 'Kurz warten und den Punkt oben antippen. Fehlt sie nach einer Stunde noch, Sebastian Bescheid geben.'],
+      ['Alte Version', 'App ganz schließen und mit Internet neu öffnen. Die Version steht unter Mehr → Hilfe und Anleitung → Versionen.'],
+      ['Etwas falsch abgehakt', 'Gleich danach „Rückgängig“, sonst die Zeile nochmal antippen und entfernen oder zurücknehmen.'],
+      ['Steckbrief lässt sich nicht teilen', 'Dann speichert die App die Datei (Downloads). In WhatsApp in der Gruppe: Büroklammer → Dokument → Steckbrief wählen.'],
+      ['PIN', 'Ändern: Mehr → Mein Gerät → „PIN ändern“. Vergessen: nach drei Fehlversuchen „Gerät abmelden“ und beim Admin eine neue Einladung holen.'],
+      ['Mein Gerät', 'Benachrichtigungen, Schriftgröße (Normal, Groß, Sehr groß), Abgleich, PIN ändern, Gerät abmelden.'],
+      ['Nur Admin', 'Team (einladen, sperren, löschen), Verbindungen zu Tablet und Volo-App, Erinnerungen (Uhrzeit, wer bekommt was, Treffpunkt und Hinweis für die WhatsApp-Texte) und Testmodus nur auf diesem Handy.']]],
+  ];
+  // Welches Kapitel gehört zu welcher Seite („?“)
+  const KAPITEL_FUER = { leute: 'Meine Leute', person: 'Unterlagen und Bezirk', dienst: 'Schnupperdienste', neu: 'Meine Leute', mehr: 'Hilfe und Admin', abschluss: 'Abschluss' };
   const KURZ = [
     ['Neue Person', 'Nach dem Erstgespräch am Tablet steht die Person von selbst in „Meine Leute“ (gelb). Du bekommst eine Benachrichtigung.'],
     ['Unterlagen', 'Person antippen → bei „2 · Unterlagen“ jedes Dokument antippen, sobald du es hast. Fehlt etwas: „Per WhatsApp erinnern“.'],
     ['Schnupperdienste', 'Bei „3“ Datum und Tag oder Nacht wählen → Speichern → „Per WhatsApp ankündigen“. Am Tag davor: „Per WhatsApp erinnern“. Höchstens 2, bis alles da ist. Danach „War da“ antippen.'],
     ['Alles da → Bezirk', 'Wird die Person grün: alles gemeinsam aus deinem RK-Postfach an den Bezirk schicken, dann „Ja, heute weitergeleitet“.'],
-    ['Community', 'Erst wenn alles weitergeleitet ist: Person in die WhatsApp-Community aufnehmen → „In Community aufgenommen“. Fertig!'],
+    ['Community', 'Erst wenn alles weitergeleitet ist: Person in die WhatsApp-Community aufnehmen → „In Community aufgenommen“.'],
+    ['Steckbrief', 'Gibt es einen (lila): „Steckbrief teilen“ → WhatsApp → Gruppe → „Ja, geschickt“. Fertig!'],
     ['Kein Interesse', 'Ganz unten „Kein Interesse mehr“ mit Grund.'],
   ];
   function hilfeHtml(bereich) {
     const m = S.modal || {};
-    const ids = m.alle ? Object.keys(KAPITEL) : (KAPITEL_FUER[bereich] || ['leute']);
-    return ids.map((k) => '<div class="karte hilfe-karte"><div class="fett gross">' + esc(KAPITEL[k][0]) + '</div><div>' + esc(KAPITEL[k][1]) + '</div></div>').join('') +
-      '<div class="knopfreihe"><button class="knopf" data-act="hilfe-alle">' + (m.alle ? 'Nur dieses Kapitel' : 'Ganze Anleitung anzeigen') + '</button><button class="knopf haupt" data-act="fenster-zu">Schließen</button></div>' +
+    let k = m.kapitel !== undefined ? m.kapitel : ANLEITUNG.findIndex((x) => x[0] === (KAPITEL_FUER[bereich] || 'Erste Schritte'));
+    if (k < 0) k = 0;
+    const kap = ANLEITUNG[k];
+    return '<div class="abschnitt" style="margin-top:0">Anleitung · ' + esc(kap[0]) + '</div><div class="karte" style="gap:0;padding:0">' + kap[3].map((p) => '<div class="anl-punkt" style="padding-top:0.8rem"><div class="fett">' + esc(p[0]) + '</div><div>' + esc(p[1]) + '</div></div>').join('') + '</div>' +
+      '<div class="klein">Weitere Kapitel:</div><div class="auswahl">' + ANLEITUNG.map((x, i) => (i === k ? '' : '<button class="chip" data-act="hilfe-kapitel" data-k="' + i + '">' + esc(x[0]) + '</button>')).join('') + '</div>' +
+      '<div class="knopfreihe"><a class="knopf" href="#/anleitung" data-act="fenster-zu-link">Ganze Anleitung</a><button class="knopf haupt" data-act="fenster-zu">Schließen</button></div>' +
       '<div class="klein mitte"><a href="#/kurzanleitung" data-act="fenster-zu-link">Kurzanleitung</a> · <a href="#/versionen" data-act="fenster-zu-link">Versionen</a> · Version ' + APP_VERSION + '</div>';
+  }
+  function markiert(text, q) {
+    if (!q) return esc(text);
+    const i = text.toLowerCase().indexOf(q);
+    return i < 0 ? esc(text) : esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
+  }
+  function anleitungHtml(q) {
+    let h = '', treffer = 0;
+    if (!q) h += '<div class="anl-kacheln">' + ANLEITUNG.map((k, i) => '<a class="anl-kachel" href="#/anleitung" data-act="anl-sprung" data-i="' + i + '"><span class="kz" aria-hidden="true">' + k[2] + '</span><b>' + esc(k[0]) + '</b><span class="klein">' + esc(k[1]) + '</span></a>').join('') + '</div>';
+    ANLEITUNG.forEach((k, i) => {
+      const punkte = k[3].filter((p) => !q || (k[0] + ' ' + p[0] + ' ' + p[1]).toLowerCase().indexOf(q) >= 0);
+      if (!punkte.length) return;
+      treffer += punkte.length;
+      h += '<details class="anl" id="anl-' + i + '"' + (q ? ' open' : '') + '><summary>' + esc(k[0]) + '<span class="klein">' + punkte.length + '</span></summary><div class="anl-unter klein">' + esc(k[1]) + '</div>' +
+        punkte.map((p) => '<div class="anl-punkt"><div class="fett">' + markiert(p[0], q) + '</div><div>' + markiert(p[1], q) + '</div></div>').join('') + '</details>';
+    });
+    if (q && !treffer) h += '<div class="karte leer-karte">Nichts gefunden.</div>';
+    return h;
   }
   function seiteAnleitung() {
     return kopf('Hilfe und Anleitung', 'Version ' + APP_VERSION, { zurueck: '#/mehr', hilfe: 'mehr' }) + '<main class="inhalt"><div class="karte menue">' + eintrag('#/kurzanleitung', 'Kurzanleitung', 'Das Wichtigste auf einer Seite') + eintrag('#/versionen', 'Versionen', 'Was ist neu') + '</div>' +
-      Object.keys(KAPITEL).map((k) => '<div class="karte hilfe-karte"><div class="fett gross">' + esc(KAPITEL[k][0]) + '</div><div>' + esc(KAPITEL[k][1]) + '</div></div>').join('') + '</main>';
+      '<label class="suche">' + ICON.lupe + '<input type="search" id="anl-suche" placeholder="In der Anleitung suchen" aria-label="In der Anleitung suchen" value="' + esc(S.anlSuche) + '"></label>' +
+      '<div id="anl-inhalt">' + anleitungHtml(S.anlSuche.trim().toLowerCase()) + '</div></main>';
   }
   function seiteKurz() {
     return kopf('Kurzanleitung', 'FWKO-App', { zurueck: '#/anleitung', hilfe: 'leute' }) + '<main class="inhalt"><div class="karte">' + KURZ.map((k, i) => '<div class="kurz-punkt"><span class="kurz-nr">' + (i + 1) + '</span><div><div class="fett">' + esc(k[0]) + '</div><div>' + esc(k[1]) + '</div></div></div>').join('') + '</div>' +
-      '<div class="karte"><div class="fett">Farben</div><div>' + pill('st-gelb', 'Gelb') + ' Unterlagen fehlen · ' + pill('st-gruen', 'Grün') + ' alles da, weiterleiten · ' + pill('st-blau', 'Blau') + ' weitergeleitet, Community offen · ' + pill('st-grau', 'Grau') + ' fertig</div></div>' +
+      '<div class="karte"><div class="fett">Farben</div><div>' + pill('st-gelb', 'Gelb') + ' Unterlagen fehlen · ' + pill('st-gruen', 'Grün') + ' alles da, weiterleiten · ' + pill('st-blau', 'Blau') + ' weitergeleitet, Community offen · ' + pill('st-lila', 'Lila') + ' Steckbrief noch in die Gruppe · ' + pill('st-grau', 'Grau') + ' fertig</div></div>' +
       '<div class="klein">Fragen? Sebastian (Admin) fragen. Das „?“ oben zeigt auf jeder Seite die passende Hilfe.</div></main>';
   }
   function seiteVersionen() {
@@ -1172,6 +1320,17 @@
           (telefonWa(f.Telefon) ? '<button class="knopf gruen breit" data-act="' + (ang ? 'ankuendigen' : 'dienst-erinnern') + '" data-id="' + esc(f.ID) + '" data-nr="' + esc(s.Nr) + '">' + ICON.wa + (ang ? 'Nochmal ankündigen' : 'Nochmal erinnern') + '</button>' : '') +
           '<button class="dezent loeschen-link" data-act="dienst-vermerk-weg">Zurücknehmen (doch nicht ' + (ang ? 'angekündigt' : 'erinnert') + ')</button>');
       }
+      case 'sb-frage': {
+        const f = fw(m.id); if (!f) return '';
+        return '<div class="frage-ueberlagerung" role="alertdialog" aria-modal="true"><div class="frage-fenster"><div class="frage-text"><p>Steckbrief in die Gruppe geschickt?</p>' +
+          '<p class="frage-zusatz">Dann ist ' + esc(name(f)) + ' fertig. Die Kopie hier wird heute Nacht gelöscht.</p></div>' +
+          '<div class="frage-knoepfe"><button type="button" class="knopf" data-act="fenster-zu">Noch nicht</button><button type="button" class="knopf haupt" data-act="sb-ja">Ja, geschickt</button></div></div></div>';
+      }
+      case 'sb-vermerk': {
+        const f = fw(m.id); if (!f) return '';
+        return fenster('Steckbrief', '<div class="klein">' + esc((f.Steckbrief_Art === 'ohne' ? 'Ohne Steckbrief abgeschlossen am ' : 'In die Gruppe geschickt am ') + kurz(f.Steckbrief_am) + (f.Steckbrief_von ? ' von ' + f.Steckbrief_von : '')) + '</div>' +
+          (f.Steckbrief_Datei ? '<button class="dezent loeschen-link" data-act="sb-zurueck">Zurücknehmen (Steckbrief wieder offen)</button>' : '<div class="klein">Die Kopie in der App ist schon gelöscht. Der Steckbrief liegt noch in der Mail an den Admin.</div>'));
+      }
       case 'foto-wahl': return fenster('Foto', '<div class="klein">Das Foto wurde am Tablet nicht gemacht.</div><button class="knopf haupt breit" data-act="foto" data-id="' + esc(m.id) + '">Foto mit dem Handy machen</button><button class="knopf breit" data-act="foto-nur-haken" data-id="' + esc(m.id) + '">Foto kam anders (z. B. per Mail) – nur abhaken</button>');
       case 'ende': return fenster('Kein Interesse mehr', '<form data-form="ende" style="display:flex;flex-direction:column;gap:0.75rem"><div class="klein">' + esc(name(fw(m.id))) + ' bleibt in der Liste (unter „Abgeschlossen“) und lässt sich jederzeit wieder aufnehmen.' + (fw(m.id).Praktikum === 'ja' ? ' Die Volo-App fragt, ob sie dort auch ausscheidet.' : '') + '</div>' +
         auswahlFeld('Grund', 'grund', GRUENDE, 'Kein Interesse') + feld('Kommentar (freiwillig)', 'kommentar', '', 'text', 'maxlength="200"') + '<button class="knopf haupt breit" type="submit">Kein Interesse mehr</button></form>');
@@ -1199,7 +1358,7 @@
     const alt = { ID: fid }; Object.keys(werte).forEach((k) => { alt[k] = f[k] === undefined ? '' : f[k]; });
     if (aendern('Freiwillige', Object.assign({ ID: fid }, werte))) { render(); if (text) rueckgaengig(text, [['Freiwillige', alt]]); }
   }
-  function statusOhneEnde(f) { return f.Community_am ? STATUS.uebergeben : f.Weitergeleitet_am ? STATUS.weiter : STATUS.aufnahme; }
+  function statusOhneEnde(f) { return f.Community_am && !steckbriefOffen(f) ? STATUS.uebergeben : f.Community_am || f.Weitergeleitet_am ? STATUS.weiter : STATUS.aufnahme; }
   function dokuHaken(fid, did, datum) {
     const f = fw(fid), d = D().Dokumente.find((x) => x.ID === did);
     if (!f || !d) return;
@@ -1216,7 +1375,6 @@
     abgleich: () => { if (!navigator.onLine) { toast('Keine Internetverbindung – die Änderungen bleiben am Handy gespeichert.'); return; } abgleich().then(() => { toast(S.syncFehler ? 'Fehler: ' + S.syncFehler : 'Abgeglichen.'); }); },
     'fehler-leeren': () => { S.fehlerOps = []; speichere(LS.fehler, []); render(); },
     hilfe: (el) => { S.modal = { typ: 'hilfe', bereich: el.dataset.bereich }; render(); },
-    'hilfe-alle': () => { S.modal.alle = !S.modal.alle; render(); },
     'fenster-zu': () => { S.modal = null; render(); },
     'fenster-zu-link': () => { S.modal = null; },
     'fenster-zu-hintergrund': (el, e) => { if (e.target === el) { S.modal = null; render(); } },
@@ -1248,8 +1406,18 @@
       else setze(f.ID, { Community_am: '', Community_von: '', Status: f.Status === STATUS.beendet ? f.Status : f.Weitergeleitet_am ? STATUS.weiter : STATUS.aufnahme }, 'Community zurückgenommen.');
     },
     'weiter-ja': (el) => setze(el.dataset.id, { Weitergeleitet_am: heute(), Weitergeleitet_von: S.auth.ich.Name, Status: STATUS.weiter }, 'Weitergeleitet am ' + kurz(heute())),
-    'community-ja': (el) => { const f = fw(el.dataset.id); if (!communityFrei(f)) { toast('Nicht möglich: erst wenn alles da und weitergeleitet ist.'); return; } setze(f.ID, { Community_am: heute(), Community_von: S.auth.ich.Name, Status: STATUS.uebergeben }, f.Praktikum === 'ja' ? 'Übergeben – in der Volo-App „In Ausbildung“' : 'Abgeschlossen'); },
+    'community-ja': (el) => { const f = fw(el.dataset.id); if (!communityFrei(f)) { toast('Nicht möglich: erst wenn alles da und weitergeleitet ist.'); return; } const sb = steckbriefOffen(f); setze(f.ID, { Community_am: heute(), Community_von: S.auth.ich.Name, Status: sb ? STATUS.weiter : STATUS.uebergeben }, sb ? 'In Community – jetzt noch den Steckbrief in die Gruppe' : f.Praktikum === 'ja' ? 'Übergeben – in der Volo-App „In Ausbildung“' : 'Abgeschlossen'); },
     ende: (el) => { S.modal = { typ: 'ende', id: el.dataset.id }; render(); },
+    // seit 0.5.0: Steckbrief
+    'sb-teilen': (el) => steckbriefTeilen(el.dataset.id),
+    'sb-neu': (el) => { delete S.sb[el.dataset.id]; steckbriefLaden(el.dataset.id); render(); },
+    'sb-ansehen': (el) => { const c = S.sb[el.dataset.id]; if (!c || !c.datei) return; const u = URL.createObjectURL(c.datei); window.open(u, '_blank', 'noopener'); setTimeout(() => URL.revokeObjectURL(u), 120000); },
+    'sb-ja': () => { const id = S.modal.id; S.modal = null; steckbriefFertig(id, 'Gruppe'); },
+    'sb-ohne': async (el) => { const f = fw(el.dataset.id); if (!(await frage('Ohne Steckbrief abschließen?\n\nDer Steckbrief wird nicht in die Gruppe geschickt und heute Nacht gelöscht – zum Beispiel, wenn ' + f.Vorname + ' doch nicht vorgestellt werden möchte. Die Mail an den Admin bleibt.', 'Abschließen'))) return; steckbriefFertig(f.ID, 'ohne'); },
+    'sb-vermerk': (el) => { S.modal = { typ: 'sb-vermerk', id: el.dataset.id }; render(); },
+    'sb-zurueck': () => { const f = fw(S.modal.id); S.modal = null; setze(f.ID, { Steckbrief_am: '', Steckbrief_von: '', Steckbrief_Art: '', Status: STATUS.weiter }, 'Zurückgenommen – Steckbrief wieder offen'); },
+    'anl-sprung': (el, e) => { e.preventDefault(); const d = document.getElementById('anl-' + el.dataset.i); if (d) { d.open = true; const k = document.querySelector('.kopf'); window.scrollTo(0, d.getBoundingClientRect().top + window.scrollY - (k ? k.offsetHeight : 0) - 8); } },
+    'hilfe-kapitel': (el) => { S.modal.kapitel = +el.dataset.k; render(); const fe = document.querySelector('.fenster'); if (fe) fe.scrollTop = 0; },
     // seit 0.4.0: Schnupperdienst ankündigen / am Vortag erinnern
     ankuendigen: (el) => dienstWa(el, 'ang'),
     'dienst-erinnern': (el) => dienstWa(el, 'erin'),
@@ -1412,6 +1580,7 @@
   });
   $app.addEventListener('input', (e) => {
     if (e.target.id === 'wa-ort' || e.target.id === 'wa-hin') { waVorschauNeu(); return; }
+    if (e.target.id === 'anl-suche') { S.anlSuche = e.target.value; const c = document.getElementById('anl-inhalt'); if (c) c.innerHTML = anleitungHtml(S.anlSuche.trim().toLowerCase()); return; }
     if (e.target.id === 'tel-nr') { const v = document.getElementById('tel-vorschau'); if (v) v.textContent = telVorschau(document.getElementById('tel-land').value, e.target.value); }
   });
   $app.addEventListener('change', (e) => {
@@ -1462,8 +1631,8 @@
   });
   // seit 0.4.0: #/person/<ID>/dienste (aus der Benachrichtigung „Schnupperdienst morgen“) → gleich zu den Schnupperdiensten
   function zuTeil() {
-    const r = route(); if (r[0] !== 'person' || r[2] !== 'dienste') return;
-    const el = document.getElementById('dienste'), k = document.querySelector('.kopf');
+    const r = route(); if (r[0] !== 'person' || (r[2] !== 'dienste' && r[2] !== 'steckbrief')) return;
+    const el = document.getElementById(r[2]), k = document.querySelector('.kopf');
     if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - (k ? k.offsetHeight : 0) - 8);
   }
   function schriftSetzen(s) { document.documentElement.classList.remove('schrift-2', 'schrift-3'); if (s > 1) document.documentElement.classList.add('schrift-' + s); }

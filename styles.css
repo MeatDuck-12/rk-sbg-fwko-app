@@ -615,3 +615,27 @@ svg.sym-gruen { color: var(--gruen); } svg.sym-blau { color: var(--blau); }
 .morgen-kopf .pfeil { color: #999; font-size: 1.4rem; flex: none; }
 .morgen-titel { font-size: 1.05rem; color: #7A4E00; overflow-wrap: normal; }
 .karte.morgen-dienst.erinnert .morgen-titel { color: var(--gruen); }
+
+/* ══ FWKO-App 0.5.0: Leiste unten, Anleitung mit Kapiteln, Steckbrief ══ */
+.leiste.leiste-zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-left: 1.5rem; padding-right: 1.5rem; }
+.leiste.leiste-zwei a { font-size: 0.78rem; letter-spacing: 0; }
+.leiste.leiste-zwei a .sym { width: 3.6rem; }
+.leiste.leiste-zwei .badge { right: 0.2rem; }
+.toast { bottom: calc(6.25rem + env(safe-area-inset-bottom)); }
+.pill.st-lila { background: #EEE6F8; color: #5B3A8C; }
+.anl-kacheln { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.anl-kachel { background: var(--weiss); border-radius: var(--radius); padding: 0.7rem 0.75rem; text-decoration: none; color: var(--tinte); display: flex; flex-direction: column; gap: 0.1rem; min-height: 5.25rem; }
+.anl-kachel .kz { color: var(--rot); font-size: 1.25rem; line-height: 1; }
+.anl-kachel b { font-size: 0.98rem; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+.anl-kachel .klein { font-size: 0.8rem; line-height: 1.25; }
+@media (max-width: 340px) { html.schrift-3 .anl-kacheln { grid-template-columns: 1fr; } html.schrift-3 .anl-kachel { min-height: 0; } }
+.anl-unter { padding: 0 0.9rem 0.6rem; margin-top: -0.5rem; }
+#anl-inhalt { display: flex; flex-direction: column; gap: 0.6rem; }
+.suche { margin-top: 0; }
+mark { background: #FFE08A; color: inherit; border-radius: 0.2rem; padding: 0 0.1rem; }
+.karte.sb-karte { border: 2px solid #B9A3DB; }
+.sb-mini { flex: none; width: 3.4rem; height: 4.8rem; border-radius: 0.3rem; background: #fff; border: 1px solid #DDD; box-shadow: 0 1px 3px rgba(0,0,0,0.15); overflow: hidden; display: flex; flex-direction: column; }
+.sb-mini i { display: block; height: 0.16rem; background: #DDD; margin: 0.14rem 0.3rem; border-radius: 0.1rem; }
+.sb-mini i.o { height: 0.75rem; margin: 0; background: var(--rot); border-radius: 0; }
+.sb-mini i.f { width: 1.4rem; height: 1.7rem; background: #9DB2C9; margin: 0.25rem auto 0.2rem; }
+.sb-mini i.k { width: 55%; }
