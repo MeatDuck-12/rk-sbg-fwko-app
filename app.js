@@ -6,8 +6,12 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '0.5.0';
+  const APP_VERSION = '0.5.1';
   const VERSIONEN = [
+    { v: '0.5.1', datum: '2026-12-16', punkte: [
+      'Steckbrief: kommt jetzt bei jeder Person, die beim Erstgespräch zugestimmt hat – nicht mehr nur im Testmodus. Am Tablet heißt die Frage „Darf ein Steckbrief mit Foto in die WhatsApp-Gruppe der Ortsstelle?“.',
+      'Die Fotos vom Tablet heißen in der Mail jetzt „Foto_Nachname-Vorname“ (Ausweisfoto 600 × 800) und „Foto-HQ_Nachname-Vorname“ (volle Qualität).',
+      'Das Eintrittsdatum im Personaldatenblatt bleibt leer – das trägt der Bezirk ein.'] },
     { v: '0.5.0', datum: '2026-12-14', punkte: [
       'Neue Leiste unten: „Meine Leute“ und „Mehr“ sind immer nur einen Tipp entfernt. Die rote Zahl zeigt, wie viele Personen gerade etwas von dir brauchen.',
       'Die ganze Anleitung ist neu: 6 Kapitel entlang des Ablaufs, mit Suche. Das „?“ zeigt das passende Kapitel.',
@@ -1205,7 +1209,8 @@
       ['Personenkarte', 'Person antippen: oben Foto, Stand und Angaben (antippen zum Ändern), „Anrufen“ und „WhatsApp“. Darunter die Schritte – Formulare, Unterlagen, Schnupperdienste, An den Bezirk, Community und, wenn es einen gibt, Steckbrief.'],
       ['Person anlegen', '„+ Person“ nur für jemanden, der nicht am Tablet war. Der Grund ist Pflicht und steht danach auf der Karte. Die 4 Formulare (Papier) und das Foto stehen dann bei den Unterlagen. Mit „Praktikum: Ja“ erscheint die Person auch in der Volo-App.']]],
     ['Unterlagen und Bezirk', 'Schritte 1, 2 und 4', '③', [
-      ['Formulare und Foto', 'Die 4 Formulare und das Foto vom Tablet kommen automatisch in dein RK-Postfach. Das Foto erscheint als kleines Bild bei der Person – antippen vergrößert es.'],
+      ['Formulare und Foto', 'Die 4 Formulare und das Foto vom Tablet kommen automatisch in dein RK-Postfach – das Foto zweimal: „Foto_Nachname-Vorname“ (Ausweisfoto 600 × 800) und „Foto-HQ_Nachname-Vorname“ (volle Qualität). Hier erscheint es als kleines Bild bei der Person – antippen vergrößert es.'],
+      ['Eintrittsdatum', 'Bleibt im Personaldatenblatt leer – das trägt der Bezirk ein. Adresse und Beruf sind schon gedruckt eingetragen.'],
       ['Abhaken', 'Was die Person nachreicht (Attest, Zeugnis, Strafregister, Ausweis), antippen, sobald du es hast – das heutige Datum wird eingetragen. Gleich danach gibt es „Rückgängig“. Nochmal antippen: Datum ändern oder „Doch nicht da – entfernen“.'],
       ['Foto nachholen', 'Fehlt das Foto: „Foto mit dem Handy machen“ (Hochformat, Kopf und Schultern, braucht Internet) oder „Foto kam anders – nur abhaken“.'],
       ['Per WhatsApp erinnern', 'Fehlt noch etwas, öffnet „Per WhatsApp erinnern“ WhatsApp mit fertigem Text – du drückst nur noch Senden. Nach 7 Tagen erinnert dich die App, falls noch etwas fehlt. Ohne Handynummer: zuerst oben bei den Angaben eintragen.'],
@@ -1218,7 +1223,7 @@
       ['Danach', 'Dienst antippen: „War da“ oder „Nicht gekommen“. Bis dahin erinnert dich die App.']]],
     ['Abschluss', 'Community, Steckbrief, Beenden', '⑤', [
       ['WhatsApp-Community', 'Erst wenn alles da und weitergeleitet ist, wird der Knopf frei (vorher grau mit Schloss – auch in der Volo-App). Person aufnehmen, dann „In Community aufgenommen“. Praktikanten sind damit in der Volo-App „In Ausbildung“.'],
-      ['Steckbrief in die Gruppe', 'Hat die Person am Tablet Ja zum Steckbrief gesagt, folgt Schritt 6: „Steckbrief teilen“ → WhatsApp → eure Gruppe. Zurück in der App „Ja, geschickt“ – erst dann ist die Person fertig. Danach löscht die App ihre Kopie (die Mail an den Admin bleibt). Bis dahin erinnert dich die App am Tag nach der Community und dann alle 3 Tage. Vorerst nur im Testmodus.'],
+      ['Steckbrief in die Gruppe', 'Hat die Person am Tablet Ja zum Steckbrief gesagt, folgt Schritt 6: „Steckbrief teilen“ → WhatsApp → eure Gruppe. Zurück in der App „Ja, geschickt“ – erst dann ist die Person fertig. Danach löscht die App ihre Kopie (die Mail an den Admin bleibt). Bis dahin erinnert dich die App am Tag nach der Community und dann alle 3 Tage. Einen Steckbrief gibt es nur, wenn die Person am Tablet zugestimmt hat.'],
       ['Ohne Steckbrief', 'Will die Person doch nicht vorgestellt werden: „Ohne Steckbrief abschließen“. Der Steckbrief geht nicht in die Gruppe und wird gelöscht.'],
       ['Kein Interesse mehr', 'Unten auf der Personenkarte, mit Grund. Die Person bleibt unter „Abgeschlossen“ und lässt sich wieder aufnehmen. Bei Praktikanten fragt die Volo-App mit – und umgekehrt fragt diese App, wenn jemand in der Volo-App beendet wurde („Ja, auch hier“ oder „Nein, bleibt“).'],
       ['Löschen', '„Fehleintrag löschen“ nur für doppelt oder vertippt angelegte Personen, mit „Rückgängig“. Testpersonen: „Testperson löschen“ entfernt sie hier, in der Volo-App und samt Foto – 6 Sekunden lang gibt es „Rückgängig“.']]],
